@@ -299,7 +299,9 @@ namespace GolpeCalculado
         {
             yield return new WaitForSeconds(guard.powerReactionDelay);
             powerFailures[circuit] = null;
-            NearestGuard(point).InvestigatePower(circuit, point);
+            // Se entretanto o jogador voltou a ligar o quadro, já não há falha para investigar.
+            if (!Circuits[circuit])
+                NearestGuard(point).InvestigatePower(circuit, point);
         }
 
         // Um restauro de checkpoint ou novo jogo esquece as falhas que ainda não tinham chegado ao vigilante.
@@ -313,6 +315,21 @@ namespace GolpeCalculado
             }
         }
 
+        // Som do vigilante a religar um quadro: diferente do interruptor (380), para se perceber que não foste tu.
+        public const float GuardRestoreTone = 385;
+
+        // "do Corredor B" ou "da Oficina C", para as mensagens dos quadros.
+        public static string BoardName(int index)
+        {
+            return index == 0 ? "do Corredor B" : "da Oficina C";
+        }
+
+        // O vigilante partiu para um quadro desligado.
+        public void PowerCheckStarted(int index)
+        {
+            Say("O vigilante vai verificar o quadro " + BoardName(index) + ".");
+        }
+
         // O vigilante chegou ao quadro que investigava e volta a ligá-lo.
         public void RestoreCircuit(int index)
         {
@@ -320,11 +337,12 @@ namespace GolpeCalculado
                 return;
             Circuits[index] = true;
             ApplyCircuits();
-            Tone(380);
+            Tone(GuardRestoreTone);
             bool newNote = !Notes.ContainsKey("guardPower");
             Discover("guardPower", "O vigilante volta a ligar os quadros que encontra desligados: cortar a energia só dá uma janela de tempo.");
-            // A pista nova já foi anunciada pelo Discover; sem legenda nem voz, a fala junta-se a essa mensagem.
-            Speak("energiaReposta", newNote ? " Nova pista no diário · J para consultar" : "");
+            // A fala ouve-se (ou aparece como legenda); a barra de mensagens diz qual foi o quadro e junta a pista nova.
+            Speak("energiaReposta");
+            Say("O vigilante voltou a ligar o quadro " + BoardName(index) + "." + (newNote ? " Nova pista no diário · J para consultar" : ""));
         }
 
         // O que cada quadro liga está no Inspector do quadro (evento On Switched).

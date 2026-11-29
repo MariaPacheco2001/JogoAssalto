@@ -127,10 +127,10 @@ public sealed partial class IssueAuditProbe
         g.UI_SetSubtitles(true); g.Speak("ouvi"); yield return null;
         Check(ui.subtitlePanel.activeSelf && ui.subtitle.text == "Vigilante: ouvi qualquer coisa...", "US15 Legendas ligadas com som de voz: ouve-se e le-se");
         heard.clip = null;
-        // Vigilante religa um quadro: com legendas desligadas a mensagem junta a pista nova, como antes.
+        // Vigilante religa um quadro: a barra de mensagens diz qual foi e junta a pista nova.
         g.UI_SetSubtitles(false); g.Circuits[0] = false; g.ApplyCircuits(); g.RestoreCircuit(0); yield return null;
-        Check(g.Circuits[0] && ui.message.text == "Vigilante: energia reposta. Nova pista no diário · J para consultar" && !ui.subtitlePanel.activeSelf,
-            "US15 Sem legendas: energia reposta e pista nova na barra de mensagens");
+        Check(g.Circuits[0] && ui.message.text == "O vigilante voltou a ligar o quadro do Corredor B. Nova pista no diário · J para consultar" && !ui.subtitlePanel.activeSelf,
+            "US15 Sem legendas: quadro religado e pista nova na barra de mensagens");
         g.UI_SetSubtitles(true); g.Circuits[0] = false; g.ApplyCircuits(); g.RestoreCircuit(0); yield return null;
         Check(ui.subtitle.text == "Vigilante: energia reposta." && ui.subtitlePanel.activeSelf, "US15 Com legendas: energia reposta aparece como legenda");
 

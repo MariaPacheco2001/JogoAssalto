@@ -31179,6 +31179,9 @@ MonoBehaviour:
   - name: Garrafa partida
     hz: 905
     clip: {fileID: 8300000, guid: a32bcf50f0eca5d48ae2bcd6c5dc9e16, type: 3}
+  - name: Vigilante religa quadro
+    hz: 385
+    clip: {fileID: 8300000, guid: 5548db1a4b93677418292967384305cc, type: 3}
   loadDistance: 3
   hideoutRadius: 6
   Circuits: 0101y

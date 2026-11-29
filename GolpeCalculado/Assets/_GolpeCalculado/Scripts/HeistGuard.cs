@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -32,6 +34,8 @@ namespace GolpeCalculado
         public float searchTime = 18;
         [Tooltip("Tempo sem ver o jogador até passar de perseguição a procura.")] public float lostSightDelay = 1.1f;
         [Tooltip("Tempo entre a falha de energia e o vigilante partir para o quadro. Ao chegar, volta a ligá-lo.")] public float powerReactionDelay = 2;
+        [Tooltip("Tempo máximo a caminho de um quadro desligado. Se não chegar (caminho bloqueado), desiste e volta à ronda, mas o quadro fica pendente.")] public float powerTravelLimit = 40;
+        [Tooltip("Depois de desistir de um quadro por não lá chegar, espera isto antes de tentar outra vez.")] public float powerRetryDelay = 20;
 
         // Zona do mapa (MapZone "Zona Corredor B") onde agachar às escuras ajuda.
         public const string DarkCorridorZone = "corredorB";
@@ -52,6 +56,14 @@ namespace GolpeCalculado
 
         // Circuito cujo quadro está a investigar por causa de uma falha elétrica (-1 se nenhum).
         public int PowerCircuit { get; private set; } = -1;
+
+        // Quadros desligados que este vigilante ainda tem de religar (circuito -> posição do quadro).
+        // Uma distração ou uma perseguição a meio do caminho não os apaga: volta lá quando regressar à ronda.
+        readonly Dictionary<int, Vector3> pendingPower = new Dictionary<int, Vector3>();
+        float powerTravelStart;
+        float powerRetryAt;
+
+        public bool HasPendingPower(int circuit) => pendingPower.ContainsKey(circuit);
 
         bool Searching => State == Mode.Search || State == Mode.Investigate;
 
@@ -121,11 +133,66 @@ namespace GolpeCalculado
                 Agent.SetDestination(point.position);
         }
 
-        // Falha elétrica: vai ao quadro e, se lá chegar sem passar a perseguição, volta a ligá-lo.
+        // Falha elétrica: o quadro fica pendente e o vigilante vai lá religá-lo.
+        // Se um aviso mais importante o impedir agora, vai mais tarde, quando voltar à ronda.
         public void InvestigatePower(int circuit, Vector3 boardPosition)
         {
+            pendingPower[circuit] = boardPosition;
+            if (PowerCircuit == circuit && State == Mode.Investigate)
+                return;
             if (Investigate(boardPosition, PowerPriority))
+            {
                 PowerCircuit = circuit;
+                powerTravelStart = Time.time;
+                game.PowerCheckStarted(circuit);
+            }
+        }
+
+        // De volta à ronda: se ainda houver um quadro pendente desligado, vai lá.
+        bool GoToPendingPower()
+        {
+            foreach (var done in pendingPower.Keys.Where(c => game.Circuits[c]).ToArray())
+                pendingPower.Remove(done);
+            if (pendingPower.Count == 0 || Time.time < powerRetryAt)
+                return false;
+            var next = pendingPower.OrderBy(p => Vector3.Distance(transform.position, p.Value)).First();
+            InvestigatePower(next.Key, next.Value);
+            return State == Mode.Investigate;
+        }
+
+        // A caminho do quadro, o tempo de investigação só começa a contar depois de chegar.
+        void UpdatePowerTrip()
+        {
+            if (State != Mode.Investigate || PowerCircuit < 0)
+                return;
+
+            bool arrived = !Agent.pathPending && Agent.pathStatus == NavMeshPathStatus.PathComplete && Agent.remainingDistance < 1;
+            if (arrived)
+            {
+                // Chegou: volta a ligá-lo e fica a investigar ali.
+                game.RestoreCircuit(PowerCircuit);
+                pendingPower.Remove(PowerCircuit);
+                PowerCircuit = -1;
+                investigateUntil = Time.time + investigateTime;
+            }
+            else if (Time.time - powerTravelStart > powerTravelLimit)
+            {
+                // Não consegue chegar (caminho bloqueado): desiste por agora, mas o quadro fica pendente.
+                PowerCircuit = -1;
+                powerRetryAt = Time.time + powerRetryDelay;
+                ReturnToPatrol();
+            }
+            else
+            {
+                investigateUntil = Time.time + investigateTime;
+            }
+        }
+
+        void ReturnToPatrol()
+        {
+            State = Mode.Patrol;
+            currentPriority = 0;
+            Go(patrol[nextPoint].position);
         }
 
         // Devolve falso se o aviso foi ignorado (perseguição ou investigação mais importante).
@@ -157,6 +224,8 @@ namespace GolpeCalculado
             State = Mode.Patrol;
             currentPriority = 0;
             PowerCircuit = -1;
+            pendingPower.Clear();
+            powerRetryAt = 0;
             nextPoint = 0;
             lostSight = 0;
             investigateUntil = 0;
@@ -187,12 +256,8 @@ namespace GolpeCalculado
                 UpdatePath();
             }
 
-            // Chegou ao quadro da falha elétrica: volta a ligá-lo e continua a investigar ali.
-            if (State == Mode.Investigate && PowerCircuit >= 0 && !Agent.pathPending && Agent.remainingDistance < 1)
-            {
-                game.RestoreCircuit(PowerCircuit);
-                PowerCircuit = -1;
-            }
+            // A caminho de um quadro desligado: religa-o ao chegar, ou desiste se demorar demasiado.
+            UpdatePowerTrip();
 
             // Ao chegar ao sítio suspeito, olha à volta.
             if (Searching && Agent.remainingDistance < 1)
@@ -237,6 +302,10 @@ namespace GolpeCalculado
             {
                 Go(LastKnown);
             }
+            else if (State == Mode.Patrol && GoToPendingPower())
+            {
+                // Foi religar um quadro que tinha ficado pendente.
+            }
             else if (State == Mode.Patrol && !Agent.pathPending && Agent.remainingDistance < .8f)
             {
                 nextPoint = NextPatrolPoint(nextPoint);
@@ -244,10 +313,8 @@ namespace GolpeCalculado
             }
             else if (Searching && Time.time > investigateUntil)
             {
-                // Desiste e volta à ronda onde a deixou.
-                State = Mode.Patrol;
-                currentPriority = 0;
-                Go(patrol[nextPoint].position);
+                // Desiste e volta à ronda onde a deixou (e daí a um quadro pendente, se houver).
+                ReturnToPatrol();
             }
         }
 

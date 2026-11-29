@@ -38,7 +38,8 @@ public static class IssueAudit
     }
 }
 
-// Os testes da US15 estao em IssueAuditOpcoes.cs e os do resumo final em IssueAuditResumo.cs.
+// Os testes da US15 estao em IssueAuditOpcoes.cs, os do resumo final em IssueAuditResumo.cs
+// e os dos quadros eletricos com a tecla E em IssueAuditQuadros.cs.
 public sealed partial class IssueAuditProbe : MonoBehaviour
 {
     HeistGame g;
@@ -648,6 +649,7 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
         yield return SecondGuard();
         yield return Options();
         yield return Summary();
+        yield return Boards();
         g.ClearProgress();
         var args=Environment.GetCommandLineArgs();int index=Array.IndexOf(args,"-issueAudit");
         File.WriteAllLines(args[index+1],results);

@@ -54,6 +54,7 @@ namespace GolpeCalculado
         float lastVoice;
         float lastRadio = -100;
         float closeFor, givingWayUntil;
+        ObstacleAvoidanceType avoidance;
 
         [Header("Dois vigilantes em ronda")]
         [Tooltip("Abaixo desta distância ao outro vigilante (os dois em ronda e a andar no mesmo sentido), o que vai atrás para e deixa o outro afastar-se.")]
@@ -96,6 +97,7 @@ namespace GolpeCalculado
             // O agente fica desligado na cena e só liga quando o NavMesh já está carregado.
             Agent = GetComponent<NavMeshAgent>();
             Agent.enabled = true;
+            avoidance = Agent.obstacleAvoidanceType;
         }
 
         public bool SeesPlayer()
@@ -336,7 +338,7 @@ namespace GolpeCalculado
         // afastam-se sozinhos (as prioridades de desvio diferentes do NavMeshAgent evitam que se bloqueiem nas portas).
         void UpdateGiveWay()
         {
-            bool wait = false;
+            bool wait = false, crossing = false;
             var other = State == Mode.Patrol ? game.Guards.FirstOrDefault(g => g != this) : null;
             if (other != null && other.State == Mode.Patrol && other.Agent != null)
             {
@@ -347,6 +349,10 @@ namespace GolpeCalculado
                 bool sameWay = theirs.sqrMagnitude > .25f && (mine.sqrMagnitude < .25f || Vector3.Dot(mine.normalized, theirs.normalized) > .3f)
                     && Vector3.Dot(theirs, delta) > 0;
                 closeFor = distance < giveWayDistance && sameWay ? closeFor + Time.deltaTime : 0;
+                // A cruzar-se de frente num corredor: o de prioridade de desvio menos importante não abranda a desviar-se
+                // do outro (passa rente), para não ficarem juntos mais do que o tempo de se cruzarem.
+                crossing = distance < giveWayDistance && theirs.sqrMagnitude > .25f && mine.sqrMagnitude > .25f
+                    && Vector3.Dot(mine.normalized, theirs.normalized) < -.3f && Agent.avoidancePriority > other.Agent.avoidancePriority;
                 if (Time.time < givingWayUntil)
                     wait = distance < giveWayDistance + 1;
                 else if (closeFor > giveWayAfter)
@@ -362,6 +368,7 @@ namespace GolpeCalculado
                 givingWayUntil = 0;
             }
             Agent.isStopped = wait;
+            Agent.obstacleAvoidanceType = crossing ? ObstacleAvoidanceType.NoObstacleAvoidance : avoidance;
         }
 
         void UpdateSight()

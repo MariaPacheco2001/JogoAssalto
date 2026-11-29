@@ -56,7 +56,7 @@ namespace GolpeCalculado
         public VanMotor van;
         public HeistGuard guard;
         [Tooltip("Segundo vigilante, no Normal e no Difícil. No Fácil fica desativado.")] public HeistGuard secondGuard;
-        [Tooltip("Ronda do segundo vigilante no Normal: pátio e, com uma entrada aberta, cais, Corredor B e vestiário.")] public Transform[] secondGuardNormalPatrol;
+        [Tooltip("Ronda do segundo vigilante no Normal: com uma entrada aberta passa pelo cais, Corredor B e vestiário; depois a porta de serviço e regressa pelo pátio oeste por trás da fila de blocos (x = -24), fora de vista da parede. A porta de serviço fica vigiada só quando ele lá passa, com janelas previsíveis.")] public Transform[] secondGuardNormalPatrol;
         [Tooltip("Ronda do segundo vigilante no Difícil: a do Normal, mais o Escritório e o Arquivo de valores depois de o jogador abrir essas portas.")] public Transform[] secondGuardHardPatrol;
         public HeistItem caseItem, vaultDoor;
         public Transform hideout;

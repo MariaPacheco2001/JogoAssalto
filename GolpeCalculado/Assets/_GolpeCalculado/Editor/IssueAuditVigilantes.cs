@@ -54,9 +54,19 @@ public sealed partial class IssueAuditProbe
             "Niveis: prioridades de desvio diferentes (vigilante 1 " + g.guard.Agent.avoidancePriority + ", vigilante 2 " + second.Agent.avoidancePriority + ")");
         Check(g.guard.patrol.Length == FirstGuardRoute.Length && g.guard.patrol.Select(p => p.position).Zip(FirstGuardRoute, (a, b) => Vector3.Distance(a, b) < .01f).All(x => x),
             "Niveis: o vigilante 1 mantem a ronda de sempre (Ronda 0 a 4)");
-        Check(g.secondGuardNormalPatrol.Length == 7 && g.secondGuardHardPatrol.Length == 9 && g.secondGuardNormalPatrol.All(g.secondGuardHardPatrol.Contains)
+        Check(g.secondGuardNormalPatrol.Length == 6 && g.secondGuardHardPatrol.Length == 8 && g.secondGuardNormalPatrol.All(g.secondGuardHardPatrol.Contains)
             && g.secondGuardHardPatrol.Except(g.secondGuardNormalPatrol).Select(p => p.name).OrderBy(n => n).SequenceEqual(new[] { "Ronda 2 · Arquivo de valores (só Difícil)", "Ronda 2 · Escritório (só Difícil)" }),
-            "Niveis: ronda do vigilante 2 com 7 pontos no Normal e mais o Escritorio e o Arquivo no Dificil");
+            "Niveis: ronda do vigilante 2 com 6 pontos no Normal e mais o Escritorio e o Arquivo no Dificil");
+        // Partida e regresso pelo pátio oeste, por trás da fila de blocos (x = -24): a porta de serviço só é vigiada quando ele lá passa.
+        var north = g.secondGuardNormalPatrol.First(p => p.name.Contains("(norte)")).position; var south = g.secondGuardNormalPatrol.First(p => p.name.Contains("(sul)")).position;
+        var serviceSpot = g.secondGuardNormalPatrol.First(p => p.name.Contains("porta de serviço")).position;
+        var patioZone = g.mapZones.First(z => z.id == "patio");
+        var westPoints = new[] { north, south, g.secondGuardResetPosition };
+        bool navigable = westPoints.Concat(g.secondGuardHardPatrol.Select(p => p.position)).All(p => NavMesh.SamplePosition(p, out var hit, .3f, NavMesh.AllAreas) && Vector3.Distance(Flat(hit.position), Flat(p)) < .3f);
+        Check(navigable && westPoints.All(p => patioZone.Contains(p + Vector3.up) && HasPath(serviceSpot, p)) && Vector3.Distance(g.secondGuardResetPosition, new Vector3(-24, .06f, 20)) < .1f
+            && Vector3.Distance(north, new Vector3(-24, 0, 50)) < .1f && Vector3.Distance(south, new Vector3(-24, 0, -35)) < .1f,
+            "Rondas: partida (-24;20) e regresso por (-24;50) e (-24;-35), dentro do patio, no NavMesh e com caminho ate a porta de servico");
+        Check(12 - north.x > g.difficulties[2].visionRange + 1, "Rondas: o regresso fica a " + (12 - north.x) + " m da parede oeste, fora do alcance de visao em todos os niveis");
 
         string looks1 = null, van = null;
         for (int level = 0; level < 3; level++)
@@ -118,8 +128,8 @@ public sealed partial class IssueAuditProbe
         var office = g.secondGuardHardPatrol.First(p => p.name.Contains("Escritório")).position;
         var archive = g.secondGuardHardPatrol.First(p => p.name.Contains("Arquivo")).position;
         var brokenClosed = new List<string>();
-        Check(outside.Length == 4 && Legs(outside, true, brokenClosed) && !HasPath(outside[0], dock) && !HasPath(outside[0], corridor) && second.skipUnreachablePoints && !g.guard.skipUnreachablePoints,
-            "Rondas: portas fechadas, o vigilante 2 fica no patio (4 pontos ligados, sem caminho para o interior)" + (brokenClosed.Count > 0 ? ", falha " + string.Join(" ", brokenClosed) : ""));
+        Check(outside.Length == 3 && Legs(outside, true, brokenClosed) && !HasPath(outside[0], dock) && !HasPath(outside[0], corridor) && second.skipUnreachablePoints && !g.guard.skipUnreachablePoints,
+            "Rondas: portas fechadas, o vigilante 2 fica no patio (3 pontos ligados, sem caminho para o interior)" + (brokenClosed.Count > 0 ? ", falha " + string.Join(" ", brokenClosed) : ""));
         Item("loadingDoor").SetOpen(true, false); yield return new WaitForSeconds(1);
         var broken = new List<string>();
         Check(Legs(normal, true, broken) && !HasPath(corridor, office) && !HasPath(corridor, archive),
@@ -131,7 +141,7 @@ public sealed partial class IssueAuditProbe
         Check(HasPath(corridor, office) && !HasPath(corridor, archive), "Rondas: com o escritorio aberto o Escritorio entra na ronda do Dificil, o Arquivo ainda nao");
         g.vaultDoor.SetOpen(true, false); yield return new WaitForSeconds(1);
         broken.Clear();
-        Check(Legs(hardRoute, true, broken), "Rondas: com todas as portas abertas os 9 trocos da ronda do Dificil ficam completos" + (broken.Count > 0 ? ", falha " + string.Join(" ", broken) : ""));
+        Check(Legs(hardRoute, true, broken), "Rondas: com todas as portas abertas os 8 trocos da ronda do Dificil ficam completos" + (broken.Count > 0 ? ", falha " + string.Join(" ", broken) : ""));
 
         // Captura pelo vigilante 2 dá derrota (fora do modo de teste), já no Normal.
         NewGame(HeistGame.Difficulty.Normal);
@@ -145,6 +155,8 @@ public sealed partial class IssueAuditProbe
         Check(g.Current == HeistGame.Page.Defeat && Time.timeScale == 0, "Niveis: captura pelo vigilante 2 da derrota no Normal");
         g.ClearProgress();
     }
+
+    static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0, v.z);
 
     static bool HasPath(Vector3 from, Vector3 to)
     {

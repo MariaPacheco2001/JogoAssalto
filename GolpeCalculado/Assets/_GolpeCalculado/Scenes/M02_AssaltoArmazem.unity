@@ -16930,37 +16930,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 894043400}
   m_CullTransparentMesh: 1
---- !u!1 &897777458
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 897777459}
-  m_Layer: 0
-  m_Name: "Ronda 2 \xB7 P\xE1tio a sul do cais"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &897777459
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 897777458}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 18, y: 0, z: -6}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1790482591}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &902682918 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8528835180537725068, guid: 95a4cc28d93e0594882eeba9b0cf7935, type: 3}
@@ -20760,37 +20729,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1074530209}
   m_CullTransparentMesh: 1
---- !u!1 &1077073439
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1077073440}
-  m_Layer: 0
-  m_Name: "Ronda 2 \xB7 P\xE1tio \xE0 sa\xEDda do port\xE3o"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1077073440
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1077073439}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 10.75, y: 0, z: 6}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1790482591}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1077133025
 GameObject:
   m_ObjectHideFlags: 0
@@ -30754,13 +30692,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GolpeCalculado.HeistGuard
   game: {fileID: 1552164395}
   patrol:
-  - {fileID: 1866769228}
-  - {fileID: 1077073440}
-  - {fileID: 897777459}
   - {fileID: 1670378310}
   - {fileID: 1312523176}
   - {fileID: 95862943}
   - {fileID: 423562935}
+  - {fileID: 1866769228}
+  - {fileID: 1725835903}
   indicator: {fileID: 1505302376}
   skipUnreachablePoints: 1
   visionRange: 15
@@ -30778,6 +30715,9 @@ MonoBehaviour:
   powerReactionDelay: 2
   powerTravelLimit: 40
   powerRetryDelay: 20
+  giveWayDistance: 4
+  giveWayAfter: 1
+  giveWayFor: 4
 --- !u!4 &1552003674
 Transform:
   m_ObjectHideFlags: 0
@@ -30787,7 +30727,7 @@ Transform:
   m_GameObject: {fileID: 1552003672}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.38268346, z: 0, w: 0.9238795}
-  m_LocalPosition: {x: 10.75, y: 0.06, z: 45}
+  m_LocalPosition: {x: -24, y: 0.06, z: 20}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -30887,30 +30827,28 @@ MonoBehaviour:
   guard: {fileID: 1777836210}
   secondGuard: {fileID: 1552003673}
   secondGuardNormalPatrol:
-  - {fileID: 1866769228}
-  - {fileID: 1077073440}
-  - {fileID: 897777459}
   - {fileID: 1670378310}
   - {fileID: 1312523176}
   - {fileID: 95862943}
   - {fileID: 423562935}
-  secondGuardHardPatrol:
   - {fileID: 1866769228}
-  - {fileID: 1077073440}
-  - {fileID: 897777459}
+  - {fileID: 1725835903}
+  secondGuardHardPatrol:
   - {fileID: 1670378310}
   - {fileID: 1312523176}
   - {fileID: 1585808347}
   - {fileID: 938168955}
   - {fileID: 95862943}
   - {fileID: 423562935}
+  - {fileID: 1866769228}
+  - {fileID: 1725835903}
   caseItem: {fileID: 724454656}
   vaultDoor: {fileID: 1017034750}
   hideout: {fileID: 566950048}
   alarmLights:
   - {fileID: 795682282}
   guardResetPosition: {x: 24, y: 0.06, z: 34}
-  secondGuardResetPosition: {x: 10.75, y: 0.06, z: 45}
+  secondGuardResetPosition: {x: -24, y: 0.06, z: 20}
   vaultCode: 020713
   checkpoint1Zone: {fileID: 310904623}
   checkpoint2Zone: {fileID: 1162284916}
@@ -34995,6 +34933,37 @@ Transform:
   - {fileID: 1889396292}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1725835902
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1725835903}
+  m_Layer: 0
+  m_Name: "Ronda 2 \xB7 P\xE1tio oeste, atr\xE1s dos blocos (sul)"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1725835903
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1725835902}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -24, y: 0, z: -35}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1790482591}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1738839410
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -35985,6 +35954,9 @@ MonoBehaviour:
   powerReactionDelay: 2
   powerTravelLimit: 40
   powerRetryDelay: 20
+  giveWayDistance: 4
+  giveWayAfter: 1
+  giveWayFor: 4
 --- !u!195 &1777836211
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -36287,15 +36259,14 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1866769228}
-  - {fileID: 1077073440}
-  - {fileID: 897777459}
   - {fileID: 1670378310}
   - {fileID: 1312523176}
   - {fileID: 1585808347}
   - {fileID: 938168955}
   - {fileID: 95862943}
   - {fileID: 423562935}
+  - {fileID: 1866769228}
+  - {fileID: 1725835903}
   m_Father: {fileID: 378141078}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1791913930
@@ -38274,7 +38245,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1866769228}
   m_Layer: 0
-  m_Name: "Ronda 2 \xB7 P\xE1tio oeste"
+  m_Name: "Ronda 2 \xB7 P\xE1tio oeste, atr\xE1s dos blocos (norte)"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -38289,7 +38260,7 @@ Transform:
   m_GameObject: {fileID: 1866769227}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 10.75, y: 0, z: 22}
+  m_LocalPosition: {x: -24, y: 0, z: 50}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

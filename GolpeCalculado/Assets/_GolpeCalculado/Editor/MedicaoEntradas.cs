@@ -10,10 +10,15 @@ using UnityEngine;
 using UnityEngine.AI;
 
 // Medição das duas entradas para o GDD (não é um teste: não falha, só regista números).
-// Um jogador automático faz o caminho até apanhar o fusível, no Normal com os dois vigilantes:
-//   portão de cargas:  pé-de-cabra -> portão -> fusível
-//   porta de serviço:  pé-de-cabra -> chave de serviço -> porta de serviço -> fusível (o fusível precisa do pé-de-cabra)
-// Cada entrada corre 16 vezes: 8 momentos diferentes das rondas (partida desfasada 1/8 da volta do vigilante 1) × andar e correr.
+// Um jogador automático faz o caminho até apanhar e até instalar o fusível, no Normal com os dois vigilantes:
+//   portão de cargas:  pé-de-cabra -> portão -> fusível -> chave do escritório -> porta do escritório -> tomada
+//   porta de serviço:  pé-de-cabra -> chave de serviço -> porta de serviço -> chave do escritório -> fusível -> porta do escritório -> tomada
+// Dois modos, 16 execuções cada por entrada:
+//   direto:    anda sempre, sem esperar (8 momentos das rondas × andar e correr);
+//   cauteloso: no início de cada troço (num canto do caminho) espera enquanto VÊ um vigilante (linha de vista até ele) ao
+//              alcance de deteção do nível e virado para si ou para algum ponto do troço; depois faz o troço sem parar
+//              (16 momentos das rondas). Só usa o que um jogador veria: não sabe onde estão os vigilantes que não vê.
+//              Cada espera dura no máximo 60 s.
 // Uso: Unity.exe -batchmode -projectPath <cópia> -executeMethod MedicaoEntradas.Run -medicao <ficheiro.txt> -logFile <log>
 [InitializeOnLoad]
 public static class MedicaoEntradas
@@ -44,21 +49,26 @@ public static class MedicaoEntradas
 
 public sealed class MedicaoEntradasBot : MonoBehaviour
 {
-    // Volta da ronda do vigilante 1 (medida em 2026-11-24): as 8 partidas espalham-se por ela.
-    const float GuardLap = 69;
-    const float Timeout = 300;
+    // As partidas espalham-se por uma volta da ronda mais longa (vigilante 2, cerca de 94 s).
+    const float Lap = 96;
+    const float Timeout = 600;
+    const float MaxWait = 60;
 
     HeistGame g;
     readonly List<string> lines = new List<string>();
 
-    struct Run
+    sealed class Run
     {
-        public string entrance;
+        public string entrance, mode;
         public int phase;
         public bool running;
-        public float seconds;
-        public int noiseAlerts, sightings;
-        public bool finished;
+        public float pickup = -1, install = -1;
+        public int noiseAlerts, seenBy1, seenBy2, waits;
+        public float waitTime;
+        public readonly List<string> where = new List<string>();
+        public bool Seen => seenBy1 + seenBy2 > 0;
+        public bool inside;
+        public int seenOutside;
     }
 
     HeistItem Item(string id) => g.Items.First(i => i.id == id);
@@ -71,33 +81,46 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
         Time.captureDeltaTime = 1f / 50;
         var runs = new List<Run>();
         foreach (var entrance in new[] { "portao", "servico" })
+        {
+            var plan = new List<Run>();
             for (int phase = 0; phase < 8; phase++)
                 foreach (bool running in new[] { false, true })
-                {
-                    var run = new Run { entrance = entrance, phase = phase, running = running };
-                    yield return Play(run, r => run = r);
-                    runs.Add(run);
-                    string line = (entrance == "portao" ? "Portao" : "Servico") + " fase " + phase + " " + (running ? "a correr" : "a andar") + ": "
-                        + (run.finished ? run.seconds.ToString("0.0") + " s" : "nao chegou ao fusivel") + ", ruido atraiu " + run.noiseAlerts + " vez(es), visto " + run.sightings + " vez(es)";
-                    lines.Add(line); Debug.Log("MEDICAO " + line);
-                }
+                    plan.Add(new Run { entrance = entrance, mode = "direto", phase = phase, running = running });
+            for (int phase = 0; phase < 16; phase++)
+                plan.Add(new Run { entrance = entrance, mode = "cauteloso", phase = phase });
+            foreach (var run in plan)
+            {
+                yield return Play(run);
+                runs.Add(run);
+                string line = Label(run.entrance) + " " + run.mode + " fase " + run.phase + (run.mode == "direto" ? (run.running ? " a correr" : " a andar") : "") + ": apanhar "
+                    + Secs(run.pickup) + ", instalar " + Secs(run.install) + ", ruido " + run.noiseAlerts + ", visto V1 " + run.seenBy1 + " V2 " + run.seenBy2
+                    + ", esperas " + run.waits + " (" + run.waitTime.ToString("0.0") + " s)" + (run.where.Count > 0 ? " · visto em " + string.Join(" ", run.where) : "");
+                lines.Add(line); Debug.Log("MEDICAO " + line);
+            }
+        }
 
         lines.Add("");
-        lines.Add("Resumo (Normal, 2 vigilantes, 16 execucoes por entrada: 8 fases x andar/correr)");
+        lines.Add("Resumo: Normal, 2 vigilantes, 16 execucoes por entrada e modo. Direto = 8 momentos x andar/correr; cauteloso = 16 momentos, a andar.");
+        lines.Add("Cauteloso: no inicio de cada troco espera enquanto ve um vigilante (linha de vista) ao alcance e virado para si ou para o troco; depois faz o troco sem parar; esperas de 60 s no maximo.");
+        lines.Add("\"Visto antes de entrar\" conta so o caminho no patio ate abrir o portao ou a porta de servico; o resto (fusivel, escritorio, tomada) e comum as duas entradas.");
+        lines.Add("");
+        lines.Add("| Entrada | Modo | Apanhar o fusivel | Instalar o fusivel | Ruido atraiu um vigilante | Visto (execucoes) | Visto antes de entrar | Visto pelo V1 / V2 (execucoes) | Esperas (total / tempo) |");
+        lines.Add("|---|---|---|---|---|---|---|---|---|");
         foreach (var entrance in new[] { "portao", "servico" })
-        {
-            var mine = runs.Where(r => r.entrance == entrance).ToList();
-            string label = entrance == "portao" ? "Portao de cargas" : "Porta de servico";
-            foreach (bool running in new[] { false, true })
+            foreach (var mode in new[] { "direto", "cauteloso" })
             {
-                var some = mine.Where(r => r.running == running && r.finished).Select(r => r.seconds).ToList();
-                lines.Add(label + (running ? ", a correr" : ", a andar") + ": tempo ate ao fusivel media " + (some.Count > 0 ? some.Average().ToString("0.0") : "-")
-                    + " s (min " + (some.Count > 0 ? some.Min().ToString("0.0") : "-") + ", max " + (some.Count > 0 ? some.Max().ToString("0.0") : "-") + ", " + some.Count + "/8 chegaram)");
+                var some = runs.Where(r => r.entrance == entrance && r.mode == mode).ToList();
+                string times(Func<Run, float> f) => mode == "direto"
+                    ? Stat(some.Where(r => !r.running).Select(f)) + " a andar; " + Stat(some.Where(r => r.running).Select(f)) + " a correr"
+                    : Stat(some.Select(f));
+                lines.Add("| " + Label(entrance) + " | " + mode + " | " + times(r => r.pickup) + " | " + times(r => r.install) + " | "
+                    + some.Count(r => r.noiseAlerts > 0) + "/" + some.Count + " (" + some.Sum(r => r.noiseAlerts) + " vezes) | "
+                    + some.Count(r => r.Seen) + "/" + some.Count + " (" + some.Sum(r => r.seenBy1 + r.seenBy2) + " vezes) | "
+                    + some.Count(r => r.seenOutside > 0) + "/" + some.Count + " | "
+                    + some.Count(r => r.seenBy1 > 0) + " / " + some.Count(r => r.seenBy2 > 0) + " | "
+                    + some.Sum(r => r.waits) + " / " + some.Sum(r => r.waitTime).ToString("0") + " s |");
             }
-            lines.Add(label + ": o ruido atraiu um vigilante em " + mine.Count(r => r.noiseAlerts > 0) + "/16 execucoes (" + mine.Sum(r => r.noiseAlerts) + " vezes no total); "
-                + "um vigilante viu o jogador em " + mine.Count(r => r.sightings > 0) + "/16 execucoes (" + mine.Sum(r => r.sightings) + " vezes no total)");
-        }
-        foreach (var l in lines.Skip(lines.Count - 7)) Debug.Log("MEDICAO " + l);
+        foreach (var l in lines.Skip(lines.Count - 8)) Debug.Log("MEDICAO " + l);
 
         var args = Environment.GetCommandLineArgs(); int index = Array.IndexOf(args, "-medicao");
         if (index >= 0) { Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(args[index + 1]))); File.WriteAllLines(args[index + 1], lines); }
@@ -106,14 +129,26 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
         EditorApplication.isPlaying = false;
     }
 
-    IEnumerator Play(Run run, Action<Run> done)
+    static string Label(string entrance) => entrance == "portao" ? "Portao de cargas" : "Porta de servico";
+    static string Secs(float s) => s < 0 ? "nao chegou" : s.ToString("0.0") + " s";
+
+    // Média (mínimo a máximo) das execuções que chegaram, e quantas chegaram.
+    static string Stat(IEnumerable<float> values)
+    {
+        var all = values.ToList(); var ok = all.Where(v => v >= 0).ToList();
+        if (ok.Count == 0) return "- (0/" + all.Count + ")";
+        string range = Mathf.Approximately(ok.Min(), ok.Max()) ? "" : " (" + ok.Min().ToString("0.0") + "-" + ok.Max().ToString("0.0") + ")";
+        return ok.Average().ToString("0.0") + " s" + range + (ok.Count < all.Count ? " [" + ok.Count + "/" + all.Count + "]" : "");
+    }
+
+    IEnumerator Play(Run run)
     {
         g.ClearProgress(); g.Show(HeistGame.Page.Menu); g.RequestNewGame(); g.UI_SetDifficulty((int)HeistGame.Difficulty.Normal); g.UI_StartHeist();
         Vector3 start = g.player.transform.position; Quaternion startRotation = g.player.transform.rotation;
 
         // Partida desfasada: as rondas andam com o jogador escondido na carrinha.
         g.van.SetOccupied(true);
-        float wait = run.phase * GuardLap / 8;
+        float wait = run.phase * Lap / (run.mode == "direto" ? 8 : 16);
         for (float t = 0; t < wait; t += Time.deltaTime) yield return null;
         g.van.SetOccupied(false);
         g.player.Teleport(start, startRotation); Physics.SyncTransforms();
@@ -121,46 +156,83 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
         int noise0 = g.NoiseAlerts;
         var chasing = g.Guards.ToDictionary(x => x, x => x.State == HeistGuard.Mode.Chase);
         float t0 = Time.time;
-        var steps = run.entrance == "portao" ? new[] { "crowbar", "loadingDoor", "fuse" } : new[] { "crowbar", "staffKey", "serviceDoor", "fuse" };
+        var steps = run.entrance == "portao"
+            ? new[] { "crowbar", "loadingDoor", "fuse", "officeKey", "officeDoor", "socket" }
+            : new[] { "crowbar", "staffKey", "serviceDoor", "officeKey", "fuse", "officeDoor", "socket" };
         g.player.RunInput = run.running;
         foreach (var id in steps)
         {
             var target = Item(id);
             bool reached = false;
-            while (!reached && Time.time - t0 < Timeout)
-            {
-                yield return WalkTo(target, t0, ok => reached = ok, chasing, () => run.sightings++);
-                if (!reached) break;
-            }
+            yield return WalkTo(run, target, t0, ok => reached = ok, chasing);
             if (!reached) break;
             g.player.MoveInput = Vector2.zero;
             target.Use(g);
             if (g.Current != HeistGame.Page.Play) g.Show(HeistGame.Page.Play);
+            if (target.kind == ItemKind.Door && (id == "loadingDoor" || id == "serviceDoor")) run.inside = true;
             if (target.kind == ItemKind.Door)
-                for (float t = 0; t < 1; t += Time.deltaTime) { CountSightings(chasing, () => run.sightings++); yield return null; }
-            if (id == "fuse" && g.Has("fuse")) { run.finished = true; run.seconds = Time.time - t0; }
+                for (float t = 0; t < 1; t += Time.deltaTime) { CountSightings(run, chasing); yield return null; }
+            if (id == "fuse" && g.Has("fuse")) run.pickup = Time.time - t0;
+            if (id == "socket" && g.VaultPower) run.install = Time.time - t0;
         }
         g.player.MoveInput = Vector2.zero; g.player.RunInput = false;
         run.noiseAlerts = g.NoiseAlerts - noise0;
-        done(run);
     }
 
-    void CountSightings(Dictionary<HeistGuard, bool> chasing, Action seen)
+    void CountSightings(Run run, Dictionary<HeistGuard, bool> chasing)
     {
         foreach (var guard in g.Guards)
         {
             bool now = guard.State == HeistGuard.Mode.Chase;
-            if (now && !chasing[guard]) seen();
+            if (now && !chasing[guard])
+            {
+                if (guard.Number == 1) run.seenBy1++; else run.seenBy2++;
+                if (!run.inside) run.seenOutside++;
+                var p = g.player.transform.position;
+                run.where.Add("V" + guard.Number + "@" + p.x.ToString("0") + ";" + p.z.ToString("0"));
+            }
             chasing[guard] = now;
         }
     }
 
-    // Ponto no chão onde o jogador consegue chegar e de onde alcança o objeto (a menos de 1,8 m do centro).
+    // O que o jogador vê: um vigilante com linha de vista a partir dos olhos do jogador, ao alcance de deteção do nível
+    // (dito no briefing) e virado para o jogador ou para o ponto onde ele vai a seguir. Vigilantes fora de vista não contam.
+    bool ThreatInSight(Vector3 next)
+    {
+        Vector3 from = g.player.transform.position;
+        float length = Vector3.Distance(from, next);
+        int samples = Mathf.Max(1, Mathf.CeilToInt(length / 2));
+        for (int i = 0; i <= samples; i++)
+            if (ThreatTo(Vector3.Lerp(from, next, (float)i / samples))) return true;
+        return false;
+    }
+
+    bool ThreatTo(Vector3 next)
+    {
+        Vector3 eye = g.player.transform.position + Vector3.up * 1.6f;
+        foreach (var guard in g.Guards)
+        {
+            if (guard.State == HeistGuard.Mode.Chase) continue;
+            Vector3 head = guard.transform.position + Vector3.up * 1.6f;
+            if (Vector3.Distance(eye, head) > 45) continue;
+            if (Physics.Linecast(eye, head, out var hit, ~0, QueryTriggerInteraction.Ignore) && !hit.transform.IsChildOf(guard.transform) && !hit.transform.IsChildOf(g.player.transform)) continue;
+            float range = guard.visionRange + 3, cone = guard.visionAngle + 15;
+            Vector3 forward = Vector3.ProjectOnPlane(guard.transform.forward, Vector3.up);
+            Vector3 toPlayer = Vector3.ProjectOnPlane(g.player.transform.position - guard.transform.position, Vector3.up);
+            Vector3 toNext = Vector3.ProjectOnPlane(next - guard.transform.position, Vector3.up);
+            if (toPlayer.magnitude < range && Vector3.Angle(forward, toPlayer) < cone) return true;
+            if (toNext.magnitude < range && Vector3.Angle(forward, toNext) < cone) return true;
+        }
+        return false;
+    }
+
+    // Ponto no chão onde o jogador consegue chegar e de onde alcança o objeto.
     bool Approach(HeistItem target, out Vector3 point)
     {
         var bounds = target.GetComponent<Collider>() != null ? target.GetComponent<Collider>().bounds : new Bounds(target.transform.position, Vector3.one * .2f);
         Vector3 center = bounds.center;
-        var candidates = new List<Vector3>();
+        float best = float.MaxValue; point = Vector3.zero;
+        if (!NavMesh.SamplePosition(g.player.transform.position, out var from, 2, NavMesh.AllAreas)) return false;
         for (int i = 0; i < 16; i++)
         {
             float angle = i * Mathf.PI / 8;
@@ -168,34 +240,32 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
             {
                 Vector3 flat = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
                 float half = Mathf.Abs(Vector3.Dot(bounds.extents, new Vector3(Mathf.Abs(flat.x), 0, Mathf.Abs(flat.z))));
-                candidates.Add(new Vector3(center.x, g.player.transform.position.y, center.z) + flat * (half + r));
+                Vector3 c = new Vector3(center.x, g.player.transform.position.y, center.z) + flat * (half + r);
+                if (!NavMesh.SamplePosition(c, out var hit, .5f, NavMesh.AllAreas)) continue;
+                var path = new NavMeshPath();
+                if (!NavMesh.CalculatePath(from.position, hit.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete) continue;
+                float length = 0;
+                for (int k = 1; k < path.corners.Length; k++) length += Vector3.Distance(path.corners[k - 1], path.corners[k]);
+                if (length < best) { best = length; point = hit.position; }
             }
-        }
-        float best = float.MaxValue; point = Vector3.zero;
-        foreach (var c in candidates)
-        {
-            if (!NavMesh.SamplePosition(c, out var hit, .5f, NavMesh.AllAreas)) continue;
-            var path = new NavMeshPath();
-            if (!NavMesh.SamplePosition(g.player.transform.position, out var from, 2, NavMesh.AllAreas)) continue;
-            if (!NavMesh.CalculatePath(from.position, hit.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete) continue;
-            float length = 0;
-            for (int i = 1; i < path.corners.Length; i++) length += Vector3.Distance(path.corners[i - 1], path.corners[i]);
-            if (length < best) { best = length; point = hit.position; }
         }
         return best < float.MaxValue;
     }
 
-    // Segue o caminho do NavMesh até ao objeto, a andar ou a correr, virando o jogador para o próximo canto.
-    IEnumerator WalkTo(HeistItem target, float t0, Action<bool> done, Dictionary<HeistGuard, bool> chasing, Action seen)
+    // Segue o caminho do NavMesh até ao objeto. No modo cauteloso pára enquanto vê um vigilante perigoso (60 s no máximo por espera).
+    IEnumerator WalkTo(Run run, HeistItem target, float t0, Action<bool> done, Dictionary<HeistGuard, bool> chasing)
     {
         if (!Approach(target, out var goal)) { Debug.LogWarning("MEDICAO sem caminho para " + target.id); done(false); yield break; }
+        bool careful = run.mode == "cauteloso";
         var path = new NavMeshPath();
-        float nextPath = 0, lastProgress = Time.time; Vector3 lastPosition = g.player.transform.position;
+        float nextPath = 0, lastProgress = Time.time, waitStart = -1;
+        Vector3 legAim = new Vector3(float.MaxValue, 0, 0);
+        Vector3 lastPosition = g.player.transform.position;
         Vector3[] corners = new Vector3[0]; int corner = 0;
         while (Time.time - t0 < Timeout)
         {
             Vector3 p = g.player.transform.position;
-            if (Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(goal.x, 0, goal.z)) < .35f) { done(true); yield break; }
+            if (Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(goal.x, 0, goal.z)) < .35f) { waitStart = EndWait(run, waitStart); done(true); yield break; }
             if (Time.time > nextPath)
             {
                 nextPath = Time.time + .5f;
@@ -204,15 +274,45 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
             }
             while (corner < corners.Length - 1 && Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(corners[corner].x, 0, corners[corner].z)) < .3f) corner++;
             Vector3 aim = corner < corners.Length ? corners[corner] : goal;
-            Vector3 dir = Vector3.ProjectOnPlane(aim - p, Vector3.up);
-            if (dir.sqrMagnitude > .0001f) g.player.transform.rotation = Quaternion.LookRotation(dir.normalized);
-            g.player.MoveInput = Vector2.up;
-            // Encravado (por exemplo numa esquina): recalcula o caminho.
-            if (Vector3.Distance(p, lastPosition) > .5f) { lastPosition = p; lastProgress = Time.time; }
-            else if (Time.time - lastProgress > 3) { nextPath = 0; lastProgress = Time.time; g.player.Teleport(p + g.player.transform.right * .2f, g.player.transform.rotation); }
-            CountSightings(chasing, seen);
+
+            // Cauteloso: só decide no início de cada troço (onde ainda está ao abrigo do canto anterior). Espera enquanto vê um
+            // vigilante ao alcance e virado para si ou para algum ponto do troço; depois de arrancar, faz o troço todo sem parar.
+            bool newLeg = Vector3.Distance(aim, legAim) > .5f;
+            bool hold = false;
+            if (careful && (newLeg || waitStart >= 0))
+            {
+                hold = ThreatInSight(aim);
+                if (hold && waitStart < 0) { waitStart = Time.time; run.waits++; }
+                if (hold && Time.time - waitStart >= MaxWait) hold = false;
+                if (!hold) waitStart = EndWait(run, waitStart);
+            }
+            if (!hold) legAim = aim;
+
+            if (hold)
+            {
+                g.player.MoveInput = Vector2.zero;
+                lastProgress = Time.time;
+            }
+            else
+            {
+                Vector3 dir = Vector3.ProjectOnPlane(aim - p, Vector3.up);
+                if (dir.sqrMagnitude > .0001f) g.player.transform.rotation = Quaternion.LookRotation(dir.normalized);
+                g.player.MoveInput = Vector2.up;
+                // Encravado (por exemplo numa esquina): recalcula o caminho.
+                if (Vector3.Distance(p, lastPosition) > .5f) { lastPosition = p; lastProgress = Time.time; }
+                else if (Time.time - lastProgress > 3) { nextPath = 0; lastProgress = Time.time; g.player.Teleport(p + g.player.transform.right * .2f, g.player.transform.rotation); }
+            }
+            CountSightings(run, chasing);
             yield return null;
         }
+        waitStart = EndWait(run, waitStart);
         done(false);
+    }
+
+    // Fecha a espera em curso (se houver) e soma o tempo; devolve -1 (sem espera).
+    static float EndWait(Run run, float waitStart)
+    {
+        if (waitStart >= 0) run.waitTime += Time.time - waitStart;
+        return -1;
     }
 }

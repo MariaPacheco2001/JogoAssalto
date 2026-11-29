@@ -57,9 +57,13 @@ namespace GolpeCalculado
             var settings = LevelSettings;
             bool hard = Level == Difficulty.Hard;
 
-            // No Difícil entra o segundo vigilante; os dois usam os mesmos valores.
+            // Os modelos e a carrinha são iguais em todos os níveis. Muda o número de vigilantes:
+            // no Normal e no Difícil entra o segundo, com a ronda do nível; os dois usam os mesmos valores.
             if (secondGuard != null)
-                secondGuard.gameObject.SetActive(hard);
+            {
+                secondGuard.gameObject.SetActive(Level != Difficulty.Easy);
+                secondGuard.SetPatrol(hard ? secondGuardHardPatrol : secondGuardNormalPatrol);
+            }
             foreach (var g in Guards)
             {
                 g.visionRange = settings.visionRange;
@@ -67,9 +71,6 @@ namespace GolpeCalculado
                 g.chaseSpeed = Mathf.Min(settings.chaseSpeed, MaxChaseSpeed);
             }
 
-            // Aspeto que muda com o nível (carrinha do Difícil).
-            foreach (var visual in FindObjectsByType<DifficultyVisual>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                visual.Apply(hard);
             foreach (var camera in FindObjectsByType<HeistCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 camera.exposureToReport = settings.cameraReportTime;
         }

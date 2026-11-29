@@ -84,10 +84,11 @@ namespace GolpeCalculado
         void Report()
         {
             nextReport = Time.time + reportCooldown;
-            game.NearestGuard(game.player.transform.position).Investigate(game.player.transform.position, HeistGuard.CameraPriority);
             game.Tone(1150);
             game.Say("Câmara: posição comunicada. Sai do campo de visão.");
             game.Discover("camara", "As câmaras comunicam a última posição observada. Paredes e perda de energia interrompem a observação.");
+            // Depois das mensagens da câmara: no Difícil a mensagem do rádio ("Vigilante 2 a caminho.") fica por cima.
+            game.NearestGuard(game.player.transform.position).Investigate(game.player.transform.position, HeistGuard.CameraPriority);
         }
     }
 }

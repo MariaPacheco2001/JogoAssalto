@@ -111,6 +111,20 @@ public sealed partial class IssueAuditProbe
         Check(fullLayout.Length == 0 && ui.messagePanel.activeSelf, "Resumo: com 7 ligacoes cabe no ecra de vitoria sem tapar nada nem a barra de mensagens" + (fullLayout.Length > 0 ? ": " + fullLayout : ""));
         Check(texts.Where(t => t.text == Closing).All(t => t.transform.IsChildOf(ui.summaryPanel.transform) && t.gameObject.activeInHierarchy), "Resumo: frase final por baixo da lista");
 
+        // ---------- Difícil: oitava ligação (rádio entre vigilantes) ----------
+        Check(!g.LevelLinks.Contains("guardRadio") && g.LevelLinks.Length == 7, "Resumo: no Normal o radio nao entra no resumo (7 ligacoes)");
+        g.SetDifficulty(HeistGame.Difficulty.Hard);
+        yield return ShowVictory();
+        Check(g.LevelLinks.Length == 8 && g.LevelLinks[7] == "guardRadio" && ui.summaryCount.text == "Descobriste 7 de 8 ligações" && SummaryLines().Length == 8 && Missed(7),
+            "Resumo: no Dificil o radio e a oitava ligacao, com o e explicacao enquanto nao for descoberto");
+        g.Notes["guardRadio"] = HeistGame.RadioNote;
+        yield return ShowVictory();
+        string radioLayout = LayoutProblems();
+        Check(ui.summaryCount.text == "Descobriste 8 de 8 ligações" && Found(7, "guardRadio") && radioLayout.Length == 0,
+            "Resumo: Dificil com as 8 ligacoes cabe no ecra de vitoria sem tapar nada" + (radioLayout.Length > 0 ? ": " + radioLayout : ""));
+        g.Notes.Remove("guardRadio"); g.SetDifficulty(HeistGame.Difficulty.Normal);
+        foreach (var gd in g.Guards) gd.enabled = false;
+
         // ---------- Ecrã de captura igual ----------
         g.Show(HeistGame.Page.Play); yield return null;
         g.TestMode = false; g.Captured(); g.TestMode = true; yield return null;

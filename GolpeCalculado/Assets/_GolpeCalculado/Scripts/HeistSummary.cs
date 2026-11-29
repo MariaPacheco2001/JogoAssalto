@@ -13,6 +13,9 @@ namespace GolpeCalculado
         // As sete ligações do sistema, pela ordem do resumo. Cada uma é uma pista do diário (Notes) com este id.
         public static readonly string[] SystemLinks = { "circuit0", "circuit1", "camara", "ruido", "guardPower", "caseAlarm", "darkCrouch" };
 
+        // No Difícil há uma oitava ligação: os vigilantes comunicam por rádio.
+        public string[] LevelLinks => Level == Difficulty.Hard ? SystemLinks.Concat(new[] { "guardRadio" }).ToArray() : SystemLinks;
+
         // O que aparece no resumo para uma ligação que o jogador não descobriu.
         static readonly Dictionary<string, string> MissedLinks = new Dictionary<string, string>
         {
@@ -23,6 +26,7 @@ namespace GolpeCalculado
             { "guardPower", "O vigilante volta a ligar os quadros que encontra desligados: cortar a energia só dá uma janela de tempo." },
             { "caseAlarm", "O sensor da mala tem alimentação de reserva: tirá-la dispara o alarme, mesmo com as luzes desligadas." },
             { "darkCrouch", "Agachada no Corredor B com o quadro B desligado, o vigilante só te vê muito perto." },
+            { "guardRadio", "No Difícil os vigilantes falam por rádio: quando um te vê ou recebe o aviso de uma câmara, o outro vai à tua última posição." },
         };
 
         public const string DarkCrouchNote = "Agachada no Corredor B às escuras, o vigilante só te vê muito perto.";
@@ -32,7 +36,7 @@ namespace GolpeCalculado
         // Capturas desta partida (o tempo de jogo é ActiveSeconds). Gravadas nos checkpoints.
         public int Captures { get; private set; }
 
-        public int DiscoveredLinks => SystemLinks.Count(Notes.ContainsKey);
+        public int DiscoveredLinks => LevelLinks.Count(Notes.ContainsKey);
 
         // Agachada dentro do Corredor B (zona do mapa) com o quadro B desligado: o vigilante vê muito menos
         // (HeistGuard.SeesPlayer usa esta mesma condição) e o diário regista a pista "darkCrouch".
@@ -55,14 +59,14 @@ namespace GolpeCalculado
             }
         }
 
-        public string SummaryCountText => "Descobriste " + DiscoveredLinks + " de " + SystemLinks.Length + " ligações";
+        public string SummaryCountText => "Descobriste " + DiscoveredLinks + " de " + LevelLinks.Length + " ligações";
 
         // Uma linha por ligação: ✔ e o texto do diário, ou ○ e a explicação do que escapou.
         public string SummaryListText
         {
             get
             {
-                var lines = SystemLinks.Select(id => Notes.TryGetValue(id, out string note)
+                var lines = LevelLinks.Select(id => Notes.TryGetValue(id, out string note)
                     ? FoundMark + "  " + note
                     : MissedMark + "  <color=#AEB7BB>" + MissedLinks[id] + "</color>");
                 return string.Join("\n", lines);

@@ -78,9 +78,12 @@ public sealed partial class IssueAuditProbe
                 StandInFront(board); PressE(); HidePlayer();
                 foreach (var gd in g.Guards) gd.enabled = true;
                 float start = Time.time; bool announced = false;
+                // No Difícil partem os dois vigilantes e a mensagem junta-os.
+                string departure = level == 2 ? "Vigilantes 1 e 2 a caminho do quadro " + HeistGame.BoardName(circuit) + "."
+                    : "O vigilante vai verificar o quadro " + HeistGame.BoardName(circuit) + ".";
                 while (!g.Circuits[circuit] && Time.time - start < settings.powerReactionDelay + 10)
                 {
-                    announced |= g.Feedback == "O vigilante vai verificar o quadro " + HeistGame.BoardName(circuit) + ".";
+                    announced |= g.Feedback == departure;
                     yield return null;
                 }
                 float window = Time.time - start;
@@ -98,6 +101,48 @@ public sealed partial class IssueAuditProbe
                 while (!g.Circuits[circuit] && Time.time - start < settings.powerReactionDelay + 45) yield return null;
                 Check(g.Circuits[circuit] && g.Guards.All(gd => !gd.HasPendingPower(circuit)),
                     "Quadros: " + name + " com o vigilante longe e religado ao fim de " + (Time.time - start).ToString("0.0") + " s");
+            }
+        }
+
+        // Dois vigilantes: no Normal só vai o mais perto (pelo caminho no NavMesh); no Difícil vão os dois,
+        // o primeiro a chegar religa o quadro uma única vez e o outro volta à ronda.
+        foreach (var level in new[] { HeistGame.Difficulty.Normal, HeistGame.Difficulty.Hard })
+        {
+            for (int circuit = 0; circuit < 2; circuit++)
+            {
+                NewGame(level);
+                var board = BoardItem(circuit);
+                NavMesh.SamplePosition(board.transform.position, out var boardHit, 4, NavMesh.AllAreas);
+                var near = circuit == 0 ? g.guard : g.secondGuard; var far = near == g.guard ? g.secondGuard : g.guard;
+                near.ResetGuard(boardHit.position); far.ResetGuard(circuit == 0 ? new Vector3(49, .06f, 14) : new Vector3(24, .06f, 51));
+                string name = g.LevelSettings.name + " quadro " + board.id + " com o vigilante " + near.Number + " perto";
+                float nearPath = HeistGame.WalkingDistance(near, board.transform.position), farPath = HeistGame.WalkingDistance(far, board.transform.position);
+                StandInFront(board); PressE(); HidePlayer();
+                int restores = g.GuardRestores;
+                near.enabled = far.enabled = true;
+                float deadline = Time.time + g.LevelSettings.powerReactionDelay + 2;
+                bool nearWent = false, farWent = false, together = false, single = false;
+                while (Time.time < deadline && !(nearWent && (farWent || g.Circuits[circuit])))
+                {
+                    nearWent |= near.PowerCircuit == circuit || g.Circuits[circuit];
+                    farWent |= far.PowerCircuit == circuit;
+                    together |= g.Feedback == "Vigilantes 1 e 2 a caminho do quadro " + HeistGame.BoardName(circuit) + ".";
+                    single |= g.Feedback == "O vigilante vai verificar o quadro " + HeistGame.BoardName(circuit) + ".";
+                    yield return null;
+                }
+                if (level == HeistGame.Difficulty.Normal)
+                    Check(nearWent && !farWent && !far.HasPendingPower(circuit) && single && nearPath < farPath,
+                        "Quadros: " + name + ": so ele vai (caminho " + nearPath.ToString("0") + " m contra " + farPath.ToString("0") + " m), o outro continua a ronda");
+                else
+                    Check(nearWent && together, "Quadros: " + name + ": os dois partem com a mensagem 'Vigilantes 1 e 2 a caminho do quadro " + HeistGame.BoardName(circuit) + "'");
+                deadline = Time.time + 30;
+                while (!g.Circuits[circuit] && Time.time < deadline) yield return null;
+                yield return new WaitForSeconds(1);
+                bool back = far.State == HeistGuard.Mode.Patrol && far.PowerCircuit == -1 && !far.HasPendingPower(circuit) && !near.HasPendingPower(circuit);
+                yield return new WaitForSeconds(5);
+                Check(g.Circuits[circuit] && back && g.GuardRestores - restores == 1,
+                    "Quadros: " + name + ": religado uma unica vez (" + (g.GuardRestores - restores) + ") e o outro vigilante de volta a ronda");
+                near.enabled = far.enabled = false;
             }
         }
 

@@ -40,6 +40,9 @@ namespace GolpeCalculado
         // Zona do mapa (MapZone "Zona Corredor B") onde agachar às escuras ajuda.
         public const string DarkCorridorZone = "corredorB";
 
+        // 1 para o vigilante principal, 2 para o segundo (mensagens dos quadros e do rádio).
+        public int Number => game != null && this == game.secondGuard ? 2 : 1;
+
         public Mode State { get; private set; }
         public Vector3 LastKnown { get; private set; }
         public NavMeshAgent Agent { get; private set; }
@@ -49,6 +52,13 @@ namespace GolpeCalculado
         float lostSight;
         float nextPathUpdate;
         float lastVoice;
+        float lastRadio = -100;
+        float closeFor, givingWayUntil;
+
+        [Header("Dois vigilantes em ronda")]
+        [Tooltip("Abaixo desta distância ao outro vigilante (os dois em ronda e a andar no mesmo sentido), o que vai atrás para e deixa o outro afastar-se.")]
+        public float giveWayDistance = 4;
+        [Tooltip("Segundos juntos antes de parar e tempo máximo parado à espera.")] public float giveWayAfter = 1, giveWayFor = 4;
 
         // Prioridade dos avisos (GDD 3.4): visão direta > procura > câmara > alarme > ruído e falha elétrica.
         public const int NoisePriority = 1, PowerPriority = 1, AlarmPriority = 2, CameraPriority = 3, SearchPriority = 4;
@@ -135,16 +145,30 @@ namespace GolpeCalculado
 
         // Falha elétrica: o quadro fica pendente e o vigilante vai lá religá-lo.
         // Se um aviso mais importante o impedir agora, vai mais tarde, quando voltar à ronda.
-        public void InvestigatePower(int circuit, Vector3 boardPosition)
+        // Devolve verdadeiro se partiu agora para o quadro (ou já ia a caminho dele).
+        // Com announce falso não mostra a mensagem de partida (no Difícil, o HeistGame junta os dois vigilantes numa só).
+        public bool InvestigatePower(int circuit, Vector3 boardPosition, bool announce = true)
         {
             pendingPower[circuit] = boardPosition;
             if (PowerCircuit == circuit && State == Mode.Investigate)
-                return;
-            if (Investigate(boardPosition, PowerPriority))
-            {
-                PowerCircuit = circuit;
-                powerTravelStart = Time.time;
+                return true;
+            if (!Investigate(boardPosition, PowerPriority))
+                return false;
+            PowerCircuit = circuit;
+            powerTravelStart = Time.time;
+            if (announce)
                 game.PowerCheckStarted(circuit);
+            return true;
+        }
+
+        // Outro vigilante já religou este quadro: esquece-o e, se ia a caminho dele, volta à ronda.
+        public void ForgetPower(int circuit)
+        {
+            pendingPower.Remove(circuit);
+            if (PowerCircuit == circuit && State == Mode.Investigate)
+            {
+                PowerCircuit = -1;
+                ReturnToPatrol();
             }
         }
 
@@ -170,7 +194,7 @@ namespace GolpeCalculado
             if (arrived)
             {
                 // Chegou: volta a ligá-lo e fica a investigar ali.
-                game.RestoreCircuit(PowerCircuit);
+                game.RestoreCircuit(PowerCircuit, this);
                 pendingPower.Remove(PowerCircuit);
                 PowerCircuit = -1;
                 investigateUntil = Time.time + investigateTime;
@@ -192,11 +216,25 @@ namespace GolpeCalculado
         {
             State = Mode.Patrol;
             currentPriority = 0;
-            Go(patrol[nextPoint].position);
+            if (patrol.Length > 0)
+                Go(patrol[nextPoint % patrol.Length].position);
+        }
+
+        // Rádio do outro vigilante (só no Difícil): vai à última posição conhecida do jogador,
+        // com a importância de um aviso de câmara. Não volta a passar o aviso por rádio.
+        public bool HearRadio(Vector3 position)
+        {
+            return Investigate(position, CameraPriority, false);
         }
 
         // Devolve falso se o aviso foi ignorado (perseguição ou investigação mais importante).
+        // Um aviso de câmara aceite passa por rádio ao outro vigilante (no Difícil).
         public bool Investigate(Vector3 position, int priority)
+        {
+            return Investigate(position, priority, priority == CameraPriority);
+        }
+
+        bool Investigate(Vector3 position, int priority, bool radio)
         {
             if (State == Mode.Chase)
                 return false;
@@ -216,7 +254,27 @@ namespace GolpeCalculado
                 game.Speak(priority == CameraPriority ? "radioCorredor" : "ouvi");
                 lastVoice = Time.time;
             }
+            if (radio)
+                CallRadio(position);
             return true;
+        }
+
+        // Passa a última posição conhecida ao outro vigilante. No máximo uma vez a cada 4 s, para não repetir a mensagem.
+        void CallRadio(Vector3 position)
+        {
+            if (Time.time - lastRadio < 4)
+                return;
+            if (game.Radio(this, position))
+                lastRadio = Time.time;
+        }
+
+        // Troca a ronda (o nível escolhe a do segundo vigilante) e recomeça-a do primeiro ponto.
+        public void SetPatrol(Transform[] points)
+        {
+            if (points == null || points.Length == 0 || points == patrol)
+                return;
+            patrol = points;
+            nextPoint = 0;
         }
 
         public void ResetGuard(Vector3 position)
@@ -229,8 +287,11 @@ namespace GolpeCalculado
             nextPoint = 0;
             lostSight = 0;
             investigateUntil = 0;
+            closeFor = 0;
+            givingWayUntil = 0;
             nextPathUpdate = 0;
             lastVoice = 0;
+            lastRadio = -100;
             LastKnown = position;
 
             if (Agent.isOnNavMesh)
@@ -259,6 +320,9 @@ namespace GolpeCalculado
             // A caminho de um quadro desligado: religa-o ao chegar, ou desiste se demorar demasiado.
             UpdatePowerTrip();
 
+            // Em ronda, os dois vigilantes não andam juntos.
+            UpdateGiveWay();
+
             // Ao chegar ao sítio suspeito, olha à volta.
             if (Searching && Agent.remainingDistance < 1)
                 transform.Rotate(0, 30 * Time.deltaTime, 0);
@@ -267,11 +331,45 @@ namespace GolpeCalculado
                 indicator.material.color = State == Mode.Chase ? Color.red : State == Mode.Patrol ? new Color(.2f, .4f, .5f) : Color.yellow;
         }
 
+        // Os dois em ronda, a andar no mesmo sentido e a menos de giveWayDistance há mais de giveWayAfter segundos: o que vai atrás
+        // para até o da frente estar 1 m mais longe, no máximo giveWayFor segundos. Quando se cruzam em sentidos opostos não param:
+        // afastam-se sozinhos (as prioridades de desvio diferentes do NavMeshAgent evitam que se bloqueiem nas portas).
+        void UpdateGiveWay()
+        {
+            bool wait = false;
+            var other = State == Mode.Patrol ? game.Guards.FirstOrDefault(g => g != this) : null;
+            if (other != null && other.State == Mode.Patrol && other.Agent != null)
+            {
+                Vector3 delta = other.transform.position - transform.position;
+                float distance = new Vector2(delta.x, delta.z).magnitude;
+                Vector3 mine = Agent.desiredVelocity, theirs = other.Agent.velocity;
+                // O outro anda à frente, no mesmo sentido: quem vai atrás espera.
+                bool sameWay = theirs.sqrMagnitude > .25f && (mine.sqrMagnitude < .25f || Vector3.Dot(mine.normalized, theirs.normalized) > .3f)
+                    && Vector3.Dot(theirs, delta) > 0;
+                closeFor = distance < giveWayDistance && sameWay ? closeFor + Time.deltaTime : 0;
+                if (Time.time < givingWayUntil)
+                    wait = distance < giveWayDistance + 1;
+                else if (closeFor > giveWayAfter)
+                {
+                    givingWayUntil = Time.time + giveWayFor;
+                    closeFor = 0;
+                    wait = true;
+                }
+            }
+            else
+            {
+                closeFor = 0;
+                givingWayUntil = 0;
+            }
+            Agent.isStopped = wait;
+        }
+
         void UpdateSight()
         {
             if (SeesPlayer())
             {
-                if (State != Mode.Chase)
+                bool spotted = State != Mode.Chase;
+                if (spotted)
                 {
                     game.Say("Foste visto. Quebra a linha de visão e esconde-te!");
                     game.Tone(240);
@@ -279,6 +377,9 @@ namespace GolpeCalculado
                 State = Mode.Chase;
                 PowerCircuit = -1;
                 LastKnown = game.player.transform.position;
+                // Acabou de ver o jogador: no Difícil avisa o outro vigilante por rádio.
+                if (spotted)
+                    CallRadio(LastKnown);
                 lostSight = 0;
                 if (Vector3.Distance(transform.position, LastKnown) < catchDistance)
                     game.Captured();

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace GolpeCalculado
 {
@@ -54,7 +55,9 @@ namespace GolpeCalculado
         public PlayerMotor player;
         public VanMotor van;
         public HeistGuard guard;
-        [Tooltip("Segundo vigilante, só no nível Difícil. Nos outros níveis fica desativado.")] public HeistGuard secondGuard;
+        [Tooltip("Segundo vigilante, no Normal e no Difícil. No Fácil fica desativado.")] public HeistGuard secondGuard;
+        [Tooltip("Ronda do segundo vigilante no Normal: pátio e, com uma entrada aberta, cais, Corredor B e vestiário.")] public Transform[] secondGuardNormalPatrol;
+        [Tooltip("Ronda do segundo vigilante no Difícil: a do Normal, mais o Escritório e o Arquivo de valores depois de o jogador abrir essas portas.")] public Transform[] secondGuardHardPatrol;
         public HeistItem caseItem, vaultDoor;
         public Transform hideout;
         public Light[] alarmLights;
@@ -243,7 +246,7 @@ namespace GolpeCalculado
             effects.PlayOneShot(sound.clip, effectsVolume);
         }
 
-        // Vigilantes em jogo: o segundo só está ativo no Difícil.
+        // Vigilantes em jogo: o segundo está ativo no Normal e no Difícil.
         public IEnumerable<HeistGuard> Guards
         {
             get
@@ -254,18 +257,54 @@ namespace GolpeCalculado
             }
         }
 
-        // O vigilante mais perto de um ponto (com um só vigilante, é sempre ele).
+        // O vigilante mais perto de um ponto, a andar (comprimento do caminho no NavMesh).
+        // Sem caminho completo conta como infinitamente longe; se nenhum tiver caminho, vale a linha reta.
+        // Diferenças de menos de 0,5 m contam como empate, e no empate vai o vigilante 1.
         public HeistGuard NearestGuard(Vector3 position)
         {
-            return Guards.OrderBy(g => Vector3.Distance(g.transform.position, position)).First();
+            var guards = Guards.ToArray();
+            if (guards.Length == 1)
+                return guards[0];
+            var walking = guards.Select(g => WalkingDistance(g, position)).ToArray();
+            bool anyPath = walking.Any(d => !float.IsInfinity(d));
+            var best = guards[0];
+            float bestDistance = anyPath ? walking[0] : Vector3.Distance(guards[0].transform.position, position);
+            for (int i = 1; i < guards.Length; i++)
+            {
+                float d = anyPath ? walking[i] : Vector3.Distance(guards[i].transform.position, position);
+                if (d < bestDistance - .5f)
+                {
+                    best = guards[i];
+                    bestDistance = d;
+                }
+            }
+            return best;
         }
+
+        // Comprimento do caminho a pé do vigilante até ao ponto (infinito se não houver caminho completo).
+        public static float WalkingDistance(HeistGuard guard, Vector3 position)
+        {
+            var agent = guard.Agent;
+            if (agent == null || !agent.isOnNavMesh || !NavMesh.SamplePosition(position, out var hit, 4, NavMesh.AllAreas))
+                return float.PositiveInfinity;
+            var path = new NavMeshPath();
+            if (!agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete)
+                return float.PositiveInfinity;
+            float length = 0;
+            for (int i = 1; i < path.corners.Length; i++)
+                length += Vector3.Distance(path.corners[i - 1], path.corners[i]);
+            return length;
+        }
+
+        // Quantas vezes um ruído atraiu um vigilante desde o início do jogo (usado pela medição das entradas).
+        public int NoiseAlerts { get; private set; }
 
         // Um ruído atrai cada vigilante que estiver dentro do alcance.
         public void Noise(Vector3 position, float range)
         {
             foreach (var g in Guards)
-                if (Vector3.Distance(g.transform.position, position) < range)
-                    g.Investigate(position, HeistGuard.NoisePriority);
+                if (Vector3.Distance(g.transform.position, position) < range && g.Investigate(position, HeistGuard.NoisePriority))
+                    NoiseAlerts++;
         }
 
         // ---------- Circuitos e alarme ----------
@@ -300,8 +339,23 @@ namespace GolpeCalculado
             yield return new WaitForSeconds(guard.powerReactionDelay);
             powerFailures[circuit] = null;
             // Se entretanto o jogador voltou a ligar o quadro, já não há falha para investigar.
-            if (!Circuits[circuit])
+            if (Circuits[circuit])
+                yield break;
+            var guards = Guards.ToArray();
+            if (Level == Difficulty.Hard && guards.Length > 1)
+            {
+                // Difícil: os dois vigilantes vão ao quadro; o primeiro a chegar religa-o e o outro volta à ronda.
+                int going = guards.Count(g => g.InvestigatePower(circuit, point, false));
+                if (going == guards.Length)
+                    Say("Vigilantes 1 e 2 a caminho do quadro " + BoardName(circuit) + ".");
+                else if (going > 0)
+                    PowerCheckStarted(circuit);
+            }
+            else
+            {
+                // Fácil e Normal: só vai o vigilante mais perto do quadro.
                 NearestGuard(point).InvestigatePower(circuit, point);
+            }
         }
 
         // Um restauro de checkpoint ou novo jogo esquece as falhas que ainda não tinham chegado ao vigilante.
@@ -330,11 +384,18 @@ namespace GolpeCalculado
             Say("O vigilante vai verificar o quadro " + BoardName(index) + ".");
         }
 
-        // O vigilante chegou ao quadro que investigava e volta a ligá-lo.
-        public void RestoreCircuit(int index)
+        // Quantas vezes um vigilante religou um quadro desde o início do jogo (usado pelos testes).
+        public int GuardRestores { get; private set; }
+
+        // Um vigilante chegou ao quadro que investigava e volta a ligá-lo. Os outros esquecem esse quadro.
+        public void RestoreCircuit(int index, HeistGuard by = null)
         {
+            foreach (var g in Guards)
+                if (g != by)
+                    g.ForgetPower(index);
             if (Circuits[index])
                 return;
+            GuardRestores++;
             Circuits[index] = true;
             ApplyCircuits();
             Tone(GuardRestoreTone);
@@ -343,6 +404,29 @@ namespace GolpeCalculado
             // A fala ouve-se (ou aparece como legenda); a barra de mensagens diz qual foi o quadro e junta a pista nova.
             Speak("energiaReposta");
             Say("O vigilante voltou a ligar o quadro " + BoardName(index) + "." + (newNote ? " Nova pista no diário · J para consultar" : ""));
+        }
+
+        // ---------- Rádio entre vigilantes (só no Difícil) ----------
+
+        // Som curto de rádio quando um vigilante passa o aviso ao outro.
+        public const float RadioTone = 610;
+        public const string RadioNote = "No Difícil os vigilantes comunicam por rádio: quando um te vê ou recebe o aviso de uma câmara, o outro vai à tua última posição.";
+
+        // Um vigilante viu o jogador ou recebeu o aviso de uma câmara: no Difícil, o outro vai à última posição conhecida,
+        // se nada mais importante o ocupar (prioridade de um aviso de câmara). Devolve verdadeiro se o outro partiu.
+        public bool Radio(HeistGuard from, Vector3 position)
+        {
+            if (Level != Difficulty.Hard)
+                return false;
+            var other = Guards.FirstOrDefault(g => g != from);
+            if (other == null || !other.HearRadio(position))
+                return false;
+            Tone(RadioTone);
+            bool newNote = !Notes.ContainsKey("guardRadio");
+            if (newNote)
+                Notes.Add("guardRadio", RadioNote);
+            Say("Vigilante " + other.Number + " a caminho." + (newNote ? " Nova pista no diário · J para consultar" : ""));
+            return true;
         }
 
         // O que cada quadro liga está no Inspector do quadro (evento On Switched).

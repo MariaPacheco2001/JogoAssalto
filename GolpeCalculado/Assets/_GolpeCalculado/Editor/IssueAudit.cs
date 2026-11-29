@@ -38,8 +38,9 @@ public static class IssueAudit
     }
 }
 
-// Os testes da US15 estao em IssueAuditOpcoes.cs, os do resumo final em IssueAuditResumo.cs
-// e os dos quadros eletricos com a tecla E em IssueAuditQuadros.cs.
+// Os testes da US15 estao em IssueAuditOpcoes.cs, os do resumo final em IssueAuditResumo.cs,
+// os dos quadros eletricos com a tecla E em IssueAuditQuadros.cs, os dos dois vigilantes por nivel em IssueAuditVigilantes.cs
+// e os de previsibilidade (mesmo estimulo repetido 5 vezes) em IssueAuditPrevisibilidade.cs.
 public sealed partial class IssueAuditProbe : MonoBehaviour
 {
     HeistGame g;
@@ -51,32 +52,6 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
     float[] sceneCameraTimes;
     static HeistCamera[] Cameras() => FindObjectsByType<HeistCamera>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID);
     bool CamerasAt(float seconds) => Cameras().Length > 0 && Cameras().All(c => c.exposureToReport == seconds);
-
-    // Tempo entre o jogador ficar à vista de uma câmara parada e o aviso chegar ao vigilante (-1 se nenhuma avisar).
-    IEnumerator CameraReport(float[] took)
-    {
-        var guard = g.guard; took[0] = -1;
-        foreach (var camera in Cameras().Where(c => c.Powered && c.gameObject.activeInHierarchy))
-        {
-            float sweep = camera.sweepSpeed; camera.sweepSpeed = 0;
-            g.player.Teleport(g.hideout.position + Vector3.up * .1f, Quaternion.identity); yield return null;
-            Vector3 ahead = Vector3.ProjectOnPlane(camera.lens.forward, Vector3.up).normalized;
-            bool placed = Physics.Raycast(camera.lens.position + ahead * 3.5f, Vector3.down, out var ground, 10, ~0, QueryTriggerInteraction.Ignore);
-            if (placed)
-            {
-                foreach (var c in Cameras()) c.ResetObservation();
-                guard.ResetGuard(new Vector3(24, .06f, 34));
-                g.player.Teleport(ground.point + Vector3.up * .06f, Quaternion.identity); Physics.SyncTransforms();
-                float start = Time.time, limit = start + camera.exposureToReport + 1;
-                while (guard.State != HeistGuard.Mode.Investigate && Time.time < limit) yield return null;
-                if (guard.State == HeistGuard.Mode.Investigate) took[0] = Time.time - start;
-            }
-            camera.sweepSpeed = sweep;
-            g.player.Teleport(g.hideout.position + Vector3.up * .1f, Quaternion.identity);
-            guard.ResetGuard(new Vector3(24, .06f, 34));
-            if (took[0] > 0) { took[1] = Array.IndexOf(Cameras(), camera); yield break; }
-        }
-    }
 
     // US18: três níveis de dificuldade.
     IEnumerator Difficulty()
@@ -133,12 +108,7 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
                 : level == 2 ? "câmaras mais rápidas a avisar e vigilante mais rápido a perseguir" : "câmaras a avisar em";
             Check(g.DifficultyDescription((HeistGame.Difficulty)level).Contains(expectedLine), "US18 Briefing explica camaras e perseguicao no " + settings.name);
 
-            // Camara: o aviso chega ao vigilante passado o tempo do nivel, sempre igual.
-            var firstReport = new float[2]; var secondReport = new float[2];
-            yield return CameraReport(firstReport); yield return CameraReport(secondReport);
-            Check(firstReport[0] > 0 && Mathf.Abs(firstReport[0] - settings.cameraReportTime) < .1f
-                && firstReport[1] == secondReport[1] && Mathf.Abs(secondReport[0] - firstReport[0]) < .05f,
-                "US18 RNF01 " + settings.name + ": camara avisa em " + settings.cameraReportTime + " s (medido " + firstReport[0].ToString("0.00") + " e " + secondReport[0].ToString("0.00") + " s)");
+            // Camara, visao, falha eletrica e ruido repetidos 5 vezes: IssueAuditPrevisibilidade.cs.
 
             // Perseguicao: o vigilante persegue a velocidade do nivel e nunca mais depressa.
             float[] agentSpeed = new float[2], fastest = new float[2];
@@ -158,22 +128,6 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
             g.Show(HeistGame.Page.Pause); yield return null;
             Check(g.ui.pauseDifficulty.text.Contains(settings.name), "US18 Pausa mostra o nivel " + settings.name);
             g.Show(HeistGame.Page.Play);
-
-            // Visao: a 13,5 m so o Normal e o Dificil veem; a 16,5 m so o Dificil. Repetido, da sempre o mesmo.
-            bool[] expected = { level >= 1, level >= 2 };
-            float[] distances = { 13.5f, 16.5f };
-            for (int d = 0; d < 2; d++)
-            {
-                bool same = true, seen = false;
-                for (int repeat = 0; repeat < 3; repeat++)
-                {
-                    guard.ResetGuard(guardSpot); guard.transform.rotation = Quaternion.Euler(0, 180, 0);
-                    g.player.Teleport(new Vector3(24, .1f, 34 - distances[d]), Quaternion.identity); Physics.SyncTransforms();
-                    bool now = guard.SeesPlayer();
-                    if (repeat == 0) seen = now; else same &= now == seen;
-                }
-                Check(same && seen == expected[d], "US18 RNF01 " + settings.name + ": jogador a " + distances[d] + " m " + (expected[d] ? "visto" : "nao visto") + " sempre");
-            }
 
             // Agachar no escuro: so dentro do Corredor B (zona do mapa) e com o quadro B desligado.
             foreach (var watcher in g.Guards.ToArray())
@@ -202,19 +156,6 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
                 watcher.ResetGuard(watcherPosition); watcher.transform.rotation = watcherRotation; watcher.enabled = watcherWasEnabled;
             }
 
-            // Falha eletrica: o vigilante parte para o quadro passado o tempo do nivel, sempre igual.
-            g.player.Teleport(g.hideout.position + Vector3.up * .1f, Quaternion.identity);
-            float first = -1; bool repeatable = true;
-            for (int repeat = 0; repeat < 2; repeat++)
-            {
-                guard.ResetGuard(guardSpot); g.Circuits[0] = true; g.ApplyCircuits();
-                g.ToggleCircuit(0); float start = Time.time; float limit = start + settings.powerReactionDelay + 2;
-                while (guard.PowerCircuit != 0 && Time.time < limit) yield return null;
-                float took = guard.PowerCircuit == 0 ? Time.time - start : -1;
-                if (repeat == 0) first = took; else repeatable = took > 0 && Mathf.Abs(took - first) < .1f;
-            }
-            Check(first > 0 && Mathf.Abs(first - settings.powerReactionDelay) < .1f && repeatable,
-                "US18 RNF01 " + settings.name + ": vigilante reage a falha eletrica em " + settings.powerReactionDelay + " s (medido " + first.ToString("0.00") + " s) sempre");
             guard.ResetGuard(guardSpot); g.Circuits[0] = true; g.ApplyCircuits();
         }
 
@@ -257,7 +198,7 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
         .Select(r => r.name + r.gameObject.activeSelf + r.anchoredPosition + r.sizeDelta + r.localEulerAngles));
     void NewGame(HeistGame.Difficulty level)
     {
-        g.ClearProgress(); g.Show(HeistGame.Page.Menu); g.RequestNewGame(); g.UI_SetDifficulty((int)level); g.UI_StartHeist(); g.guard.enabled = false;
+        g.ClearProgress(); g.Show(HeistGame.Page.Menu); g.RequestNewGame(); g.UI_SetDifficulty((int)level); g.UI_StartHeist(); g.guard.enabled = false; g.secondGuard.enabled = false;
     }
     // Retangulo de um elemento da interface no ecra.
     static Rect ScreenRect(RectTransform r)
@@ -377,15 +318,6 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
         Check(OnlyRevealed("patio"), "US17 Dificil: mapa a revelar como no Normal");
         g.ClearProgress();
     }
-    // US16 (Difícil): segundo vigilante animado e carrinha nova; Fácil e Normal com os originais.
-    MeshRenderer Plate => Item("loadVan").GetComponent<MeshRenderer>();
-    bool VanLooks(bool hard)
-    {
-        var v = g.van.GetComponent<DifficultyVisual>();
-        return v != null && v.easyNormal.Length == 5 && v.hard.Length == 5 && v.easyNormal[0].name == "Aspeto original" && v.hard[0].name == "Aspeto Difícil (Kenney)"
-            && v.hard[0].transform.Find("Modelo carrinha") != null
-            && v.easyNormal.All(o => o.activeInHierarchy != hard) && v.hard.All(o => o.activeInHierarchy == hard) && Plate.enabled != hard;
-    }
     // Caminho completo entre pontos seguidos da ronda (com loop, inclui o fecho do ciclo).
     static bool Legs(Vector3[] points, bool loop, List<string> broken)
     {
@@ -409,86 +341,6 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
     {
         typeof(PlayerMotor).GetProperty("IsCrouching").GetSetMethod(true).Invoke(player, new object[] { crouching });
     }
-    IEnumerator SecondGuard()
-    {
-        var second = g.secondGuard;
-        Check(second != null && second != g.guard && second.game == g && second.GetComponent<GuardAnimator>() != null && g.guard.GetComponent<GuardAnimator>() == null
-            && second.indicator != null && second.indicator.transform.IsChildOf(second.transform) && g.guard.indicator.transform.parent == g.guard.transform,
-            "US16 Segundo vigilante animado (GuardAnimator) com indicador proprio; o original volta a ser o de pecas simples");
-        Check(second.visionAngle == g.guard.visionAngle && second.patrolSpeed == g.guard.patrolSpeed && second.catchDistance == g.guard.catchDistance && second.investigateSpeed == g.guard.investigateSpeed,
-            "US16 Segundo vigilante com os mesmos valores do original");
-        for (int level = 0; level < 3; level++)
-        {
-            bool hard = level == 2;
-            NewGame((HeistGame.Difficulty)level); yield return null;
-            Check(second.gameObject.activeSelf == hard && g.guard.gameObject.activeSelf && g.Guards.Count() == (hard ? 2 : 1),
-                "US16 " + g.LevelSettings.name + ": segundo vigilante " + (hard ? "ativo" : "inativo") + ", original sempre ativo");
-            Check(VanLooks(hard), "US16 " + g.LevelSettings.name + ": carrinha " + (hard ? "nova (Kenney)" : "original") + " e placa " + (hard ? "escondida" : "visivel"));
-            if (hard)
-                Check(second.visionRange == 18 && second.powerReactionDelay == 1 && second.chaseSpeed == 4.8f && second.State == HeistGuard.Mode.Patrol
-                    && Vector3.Distance(second.transform.position, g.secondGuardResetPosition) < .2f && !second.SeesPlayer(),
-                    "US16 Dificil: segundo vigilante com os valores do nivel, no inicio da ronda e sem ver o jogador no arranque");
-        }
-
-        // Checkpoints: o nivel gravado decide o segundo vigilante e o aspeto.
-        NewGame(HeistGame.Difficulty.Hard); g.SaveCheckpoint(1);
-        g.SetDifficulty(HeistGame.Difficulty.Normal);
-        Check(!second.gameObject.activeSelf && VanLooks(false), "US16 Mudar para Normal desliga o segundo vigilante e repoe a carrinha original");
-        Check(g.LoadCheckpoint(1) && g.Level == HeistGame.Difficulty.Hard && second.gameObject.activeSelf && second.State == HeistGuard.Mode.Patrol
-            && Vector3.Distance(second.transform.position, g.secondGuardResetPosition) < .2f && VanLooks(true),
-            "US16 Carregar checkpoint do Dificil: segundo vigilante ativo no inicio da ronda e carrinha nova");
-        g.SetDifficulty(HeistGame.Difficulty.Easy); g.Show(HeistGame.Page.Menu); g.UI_Continue();
-        Check(g.Running && second.gameObject.activeSelf && VanLooks(true), "US16 Continuar uma partida no Dificil mantem o segundo vigilante");
-        NewGame(HeistGame.Difficulty.Normal); g.SaveCheckpoint(1); g.SetDifficulty(HeistGame.Difficulty.Hard);
-        Check(g.LoadCheckpoint(1) && !second.gameObject.activeSelf && VanLooks(false), "US16 Carregar checkpoint do Normal: sem segundo vigilante e carrinha original");
-
-        // Ronda: com as entradas abertas todos os trocos fecham; com as portas fechadas fica no patio.
-        NewGame(HeistGame.Difficulty.Hard); yield return new WaitForSeconds(1);
-        var points = second.patrol.Select(p => p.position).ToArray();
-        var outside = second.patrol.Where(p => p.name.Contains("pátio")).Select(p => p.position).ToArray();
-        var brokenClosed = new List<string>();
-        bool patioOnly = Legs(outside, true, brokenClosed);
-        NavMesh.SamplePosition(outside[0], out var patioPoint, 4, NavMesh.AllAreas); NavMesh.SamplePosition(points.First(p => !outside.Contains(p)), out var insidePoint, 4, NavMesh.AllAreas);
-        var blocked = new NavMeshPath(); NavMesh.CalculatePath(patioPoint.position, insidePoint.position, NavMesh.AllAreas, blocked);
-        Check(second.patrol.Length == 9 && outside.Length == 4 && second.skipUnreachablePoints && !g.guard.skipUnreachablePoints && patioOnly && blocked.status != NavMeshPathStatus.PathComplete,
-            "US16 Portas fechadas: ronda do segundo vigilante fica no patio (4 pontos ligados" + (brokenClosed.Count > 0 ? ", falha " + string.Join(" ", brokenClosed) : "") + ")");
-        Item("loadingDoor").SetOpen(true, false); Item("serviceDoor").SetOpen(true, false);
-        yield return new WaitForSeconds(1);
-        var broken = new List<string>();
-        Check(Legs(points, true, broken), "US16 Entradas abertas: os 9 trocos da ronda do segundo vigilante (com o fecho) ficam completos" + (broken.Count > 0 ? ", falha " + string.Join(" ", broken) : ""));
-        var brokenOne = new List<string>();
-        Item("serviceDoor").SetOpen(false, false); yield return new WaitForSeconds(1);
-        Check(Legs(points, true, brokenOne), "US16 So com o portao aberto a ronda tambem fecha (entra e sai pelo portao)" + (brokenOne.Count > 0 ? ", falha " + string.Join(" ", brokenOne) : ""));
-
-        // Ruido perto do segundo vigilante: vai investigar; o original, longe, nao.
-        NewGame(HeistGame.Difficulty.Hard); second.enabled = false;
-        var spot = new Vector3(10.75f, .06f, 22); var noise = new Vector3(10.75f, .1f, 26);
-        second.ResetGuard(spot); g.guard.ResetGuard(new Vector3(24, .06f, 34));
-        g.Noise(noise, 12);
-        Check(second.State == HeistGuard.Mode.Investigate && Vector3.Distance(second.LastKnown, noise) < .1f && g.guard.State == HeistGuard.Mode.Patrol,
-            "US16 Dificil: ruido perto do segundo vigilante poe-no a investigar (o original, longe, continua a ronda)");
-
-        // Falha eletrica: vai o vigilante mais perto do quadro.
-        var board = g.Items.First(i => i.kind == ItemKind.Power && i.circuit == 0);
-        NavMesh.SamplePosition(board.transform.position, out var boardHit, 4, NavMesh.AllAreas);
-        g.player.Teleport(g.hideout.position + Vector3.up * .1f, Quaternion.identity);
-        second.ResetGuard(boardHit.position); g.guard.ResetGuard(new Vector3(49, .06f, 14));
-        g.ToggleCircuit(0); float limit = Time.time + 3;
-        while (second.PowerCircuit != 0 && Time.time < limit) yield return null;
-        Check(second.PowerCircuit == 0 && g.guard.PowerCircuit == -1, "US16 Dificil: falha eletrica vai ao vigilante mais perto do quadro (o segundo)");
-        g.Circuits[0] = true; g.ApplyCircuits();
-
-        // Captura pelo segundo vigilante da derrota (fora do modo de teste).
-        NewGame(HeistGame.Difficulty.Hard);
-        second.ResetGuard(spot); second.transform.rotation = Quaternion.identity; g.guard.ResetGuard(new Vector3(24, .06f, 34));
-        g.player.Teleport(spot + new Vector3(0, .05f, .8f), Quaternion.identity); Physics.SyncTransforms();
-        g.TestMode = false; second.enabled = true;
-        float until = Time.realtimeSinceStartup + 1;
-        while (g.Current != HeistGame.Page.Defeat && Time.realtimeSinceStartup < until) yield return null;
-        g.TestMode = true;
-        Check(g.Current == HeistGame.Page.Defeat && Time.timeScale == 0, "US16 Dificil: captura pelo segundo vigilante da derrota");
-        g.ClearProgress();
-    }
     IEnumerator Start()
     {
         yield return null;
@@ -497,7 +349,7 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
         // Valores do vigilante tal como estão na cena, antes de qualquer nível ser aplicado (referência do Normal).
         sceneVision = g.guard.visionRange; sceneReaction = g.guard.powerReactionDelay; sceneChase = g.guard.chaseSpeed;
         sceneCameraTimes = Cameras().Select(c => c.exposureToReport).ToArray();
-        g.ClearProgress(); g.Begin(); g.guard.enabled = false;
+        g.ClearProgress(); g.Begin(); g.guard.enabled = false; g.secondGuard.enabled = false;
         yield return null;
         Check(g.Checkpoint == 0 && !g.CaseRecovered && g.Objective.Contains("Estaciona"), "#13 Fase inicial coerente");
         g.PickCase(g.caseItem); Check(!g.CarryingCase && !g.CaseRecovered, "#13 Mala recusada antes de abrir arquivo");
@@ -646,7 +498,10 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
         g.Begin();Check(g.Notes.Count==0&&!g.CaseRecovered&&g.Objective.Contains("Estaciona"), "#13 #54 Reinicio repoe fase inicial e diario sem solucoes");
         yield return Difficulty();
         yield return Map();
-        yield return SecondGuard();
+        yield return Levels();
+        yield return Spacing();
+        yield return Predictability();
+        yield return RadioRules();
         yield return Options();
         yield return Summary();
         yield return Boards();

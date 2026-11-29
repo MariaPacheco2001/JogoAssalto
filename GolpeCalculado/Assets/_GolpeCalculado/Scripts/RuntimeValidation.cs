@@ -22,6 +22,35 @@ namespace GolpeCalculado
             File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(path),Path.GetFileNameWithoutExtension(path)+suffix+".png"),pixels.EncodeToPNG());
             camera.targetTexture=oldTarget; RenderTexture.active=previous; target.Release(); Destroy(target); Destroy(pixels);
         }
+        // A andar para a frente, carregar logo em marcha-atrás (sem travar antes): a carrinha trava até quase parar
+        // (abaixo de 0,65 m/s) e só depois começa a recuar. Verificado em cada passo da física.
+        IEnumerator ReverseWithoutBraking(VanMotor v,Vector3 start,Quaternion rotation)
+        {
+            v.Body.position=start; v.Body.rotation=rotation; v.Body.linearVelocity=Vector3.zero; v.Body.angularVelocity=Vector3.zero;
+            v.SetHandbrake(false); v.BrakeInput=false; v.SteerInput=0; v.ThrottleInput=1;
+            float limit=Time.time+4;
+            while(v.SignedSpeed<4f&&Time.time<limit) yield return new WaitForFixedUpdate();
+            float forward=v.SignedSpeed;
+            v.ThrottleInput=-1;
+            float before=v.SignedSpeed, reverseStartedAt=float.NaN, slowest=forward; bool pushedBackTooEarly=false; bool braked=false;
+            limit=Time.time+6;
+            while(Time.time<limit)
+            {
+                yield return new WaitForFixedUpdate();
+                // O motor deste passo foi decidido com a velocidade de antes do passo.
+                bool reverseTorque=false; foreach(var w in v.wheels) reverseTorque|=w.motorTorque<0;
+                if(reverseTorque&&before>.65f) pushedBackTooEarly=true;
+                if(reverseTorque&&float.IsNaN(reverseStartedAt)) reverseStartedAt=before;
+                braked|=v.wheels[0].brakeTorque>=4500;
+                if(v.SignedSpeed>0) slowest=Mathf.Min(slowest,v.SignedSpeed);
+                before=v.SignedSpeed;
+                if(v.SignedSpeed<-.5f) break;
+            }
+            float reversing=v.SignedSpeed;
+            v.ThrottleInput=0; v.BrakeInput=true; yield return new WaitForSeconds(1.5f); v.BrakeInput=false; v.SetHandbrake(true);
+            Check(forward>3&&braked&&!pushedBackTooEarly&&!float.IsNaN(reverseStartedAt)&&reverseStartedAt<.65f&&reversing<-.5f,
+                "Marcha-atrás sem travar antes: a "+forward.ToString("F1")+" m/s trava até "+reverseStartedAt.ToString("F2")+" m/s (abaixo de 0,65) e só depois recua ("+reversing.ToString("F1")+" m/s)");
+        }
         void Check(bool condition,string name) { results.Add((condition?"PASS ":"FAIL ")+name); if(!condition) failed=true; Debug.Log(results[results.Count-1]); }
         IEnumerator Start()
         {
@@ -29,6 +58,7 @@ namespace GolpeCalculado
             if(index<0 || index+1>=args.Length) { enabled=false; yield break; }
             path=args[index+1];
             var s=FindFirstObjectByType<PrototypeSession>(); var p=s.player; var v=s.van;
+            Vector3 vanStart=v.Body.position; Quaternion vanStartRotation=v.Body.rotation;
             s.TestMode=true; p.ExternalInput=true; v.ExternalInput=true;
             Application.targetFrameRate=60; QualitySettings.vSyncCount=0; Time.maximumDeltaTime=.05f;
             Check(!s.Started && Time.timeScale==0,"Menu inicial suspende simulação");
@@ -65,6 +95,7 @@ namespace GolpeCalculado
             v.BrakeInput=false; v.ThrottleInput=-1; yield return new WaitForSeconds(1.1f);
             Check(v.SignedSpeed<-.4f,"Marcha atrás"); v.ThrottleInput=0; v.BrakeInput=true;
             yield return new WaitForSeconds(1.5f); v.BrakeInput=false; v.SetHandbrake(true);
+            yield return ReverseWithoutBraking(v,vanStart,vanStartRotation);
             v.Body.position=new Vector3(4,.08f,36); v.Body.rotation=Quaternion.identity; v.Body.linearVelocity=Vector3.zero; v.Body.angularVelocity=Vector3.zero;
             yield return new WaitForSeconds(.8f); Check(s.IsParked(),"Lugar de estacionamento alinhado e travão aplicado");
             var left=GameObject.CreatePrimitive(PrimitiveType.Cube); left.name="Bloqueio teste esquerdo"; left.transform.position=v.leftExit.position+Vector3.up*.65f; left.transform.localScale=new Vector3(1,2,1);

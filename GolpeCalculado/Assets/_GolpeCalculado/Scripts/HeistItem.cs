@@ -4,7 +4,7 @@ using UnityEngine.Events;
 
 namespace GolpeCalculado
 {
-    public enum ItemKind { Door, Key, Tool, Fuse, Document, Power, FuseSocket, Keypad, Case, Load, Throwable, Crate, AlarmReset }
+    public enum ItemKind { Door, Key, Tool, Fuse, Document, Power, FuseSocket, Keypad, Case, Load, Throwable, Crate, AlarmReset, Junction }
 
     // Qualquer objeto com que o jogador interage com E. O tipo (kind) decide o que acontece.
     // O id tem de ser único: a gravação dos checkpoints usa-o.
@@ -17,6 +17,10 @@ namespace GolpeCalculado
         public Quaternion closedRotation;
         public bool canSlide;
         public int circuit;
+
+        [Tooltip("Texto do documento no Normal e no Difícil (vazio = usa o Text). Serve para as pistas que mudam com o nível.")]
+        [TextArea(3, 12)] public string normalText;
+        [TextArea(3, 12)] public string hardText;
 
         [Tooltip("Quadro elétrico: o que liga e desliga com este quadro (luzes, câmara). Recebe true quando o circuito tem energia.")]
         public UnityEvent<bool> onSwitched = new UnityEvent<bool>();
@@ -110,11 +114,12 @@ namespace GolpeCalculado
             {
                 case ItemKind.Door: UseDoor(game); break;
                 case ItemKind.Key:
-                case ItemKind.Tool:
-                case ItemKind.Fuse: PickUp(game); break;
-                case ItemKind.Document: game.ReadDocument(id, label, text); break;
+                case ItemKind.Tool: PickUp(game); break;
+                case ItemKind.Fuse: game.PickUpFuse(this); break;
+                case ItemKind.Document: game.ReadDocument(id, label, game.DocumentText(this)); break;
                 case ItemKind.Power: game.ToggleCircuit(circuit); break;
-                case ItemKind.FuseSocket: InstallFuse(game); break;
+                case ItemKind.FuseSocket: game.UseFuseSocket(this); break;
+                case ItemKind.Junction: game.UseJunction(this); break;
                 case ItemKind.Keypad: UseKeypad(game); break;
                 case ItemKind.Case: game.PickCase(this); break;
                 case ItemKind.Load: game.LoadCase(); break;
@@ -138,7 +143,7 @@ namespace GolpeCalculado
             }
         }
 
-        void PickUp(HeistGame game)
+        public void PickUp(HeistGame game)
         {
             if (used)
                 return;
@@ -147,25 +152,6 @@ namespace GolpeCalculado
             game.Say("Recolhido: " + label);
             game.Tone(680);
             gameObject.SetActive(false);
-        }
-
-        void InstallFuse(HeistGame game)
-        {
-            if (game.VaultPower)
-            {
-                game.Say("Alimentação auxiliar já estável.");
-                return;
-            }
-            if (!game.Has("fuse"))
-            {
-                game.Say("Falta um fusível de 16 A. Consulta a oficina de manutenção.");
-                return;
-            }
-            game.VaultPower = true;
-            game.Take("fuse-installed");
-            game.Say("Fusível instalado. Terminal do arquivo de valores alimentado.");
-            game.Tone(520);
-            game.Noise(transform.position, noiseRange);
         }
 
         void UseKeypad(HeistGame game)

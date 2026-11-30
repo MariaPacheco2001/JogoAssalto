@@ -6,9 +6,10 @@ using UnityEngine.AI;
 namespace GolpeCalculado
 {
     // Vigilante com quatro estados: ronda, investigação (ruído ou câmara), perseguição e procura.
+    // No Difícil há um quinto: reparação de uma câmara cortada numa caixa de junção por onde passa.
     public sealed class HeistGuard : MonoBehaviour
     {
-        public enum Mode { Patrol, Investigate, Chase, Search }
+        public enum Mode { Patrol, Investigate, Chase, Search, Repair }
 
         public HeistGame game;
         public Transform[] patrol;
@@ -87,10 +88,20 @@ namespace GolpeCalculado
                     case Mode.Patrol: return "RONDA";
                     case Mode.Investigate: return "INVESTIGAÇÃO";
                     case Mode.Chase: return "PERSEGUIÇÃO";
+                    case Mode.Repair: return "REPARAÇÃO";
                     default: return "PROCURA";
                 }
             }
         }
+
+        [Header("Reparação de câmaras (Difícil)")]
+        [Tooltip("Em ronda, a esta distância (na horizontal) de uma caixa de junção com a câmara cortada, o vigilante vai repará-la.")]
+        public float repairRange = 6;
+        [Tooltip("Segundos parado junto à caixa a reparar a câmara.")] public float repairTime = 5;
+
+        // Caixa de junção que está a reparar (null se nenhuma) e quando começou o trabalho (-1 enquanto vai a caminho).
+        public HeistItem Repairing { get; private set; }
+        float repairStarted = -1, repairTravelStart, repairRetryAt;
 
         void Awake()
         {
@@ -245,6 +256,7 @@ namespace GolpeCalculado
                 return false;
 
             PowerCircuit = -1;
+            StopRepair();
             currentPriority = priority;
             LastKnown = position;
             State = Mode.Investigate;
@@ -281,6 +293,8 @@ namespace GolpeCalculado
 
         public void ResetGuard(Vector3 position)
         {
+            StopRepair();
+            repairRetryAt = 0;
             State = Mode.Patrol;
             currentPriority = 0;
             PowerCircuit = -1;
@@ -324,6 +338,9 @@ namespace GolpeCalculado
 
             // Em ronda, os dois vigilantes não andam juntos.
             UpdateGiveWay();
+
+            // Difícil: passa perto de uma câmara cortada e repara-a.
+            UpdateRepair();
 
             // Ao chegar ao sítio suspeito, olha à volta.
             if (Searching && Agent.remainingDistance < 1)
@@ -373,6 +390,70 @@ namespace GolpeCalculado
             Agent.obstacleAvoidanceType = crossing ? ObstacleAvoidanceType.NoObstacleAvoidance : avoidance;
         }
 
+        // Em ronda no Difícil, a menos de repairRange de uma caixa com a câmara cortada (e que o outro vigilante não esteja já a reparar):
+        // vai até à caixa, fica repairTime segundos parado com o som da ferramenta, repara a câmara e volta à ronda onde a deixou.
+        // Ver o jogador ou ouvir um aviso interrompe a reparação e a câmara continua cortada até ele voltar a passar.
+        void UpdateRepair()
+        {
+            if (State == Mode.Patrol)
+            {
+                if (Time.time < repairRetryAt)
+                    return;
+                var box = game.CutJunctionNear(this);
+                if (box == null)
+                    return;
+                Repairing = box;
+                repairStarted = -1;
+                repairTravelStart = Time.time;
+                State = Mode.Repair;
+                currentPriority = 0;
+                Go(game.JunctionServicePoint(box));
+                return;
+            }
+            if (State != Mode.Repair || Repairing == null)
+                return;
+
+            if (repairStarted < 0)
+            {
+                Vector3 spot = game.JunctionServicePoint(Repairing);
+                Vector3 delta = spot - transform.position;
+                bool arrived = new Vector2(delta.x, delta.z).magnitude < .6f
+                    || (!Agent.pathPending && Agent.remainingDistance < .6f);
+                if (arrived)
+                {
+                    repairStarted = Time.time;
+                    Agent.ResetPath();
+                    Vector3 look = Repairing.transform.position - transform.position;
+                    look.y = 0;
+                    if (look.sqrMagnitude > .01f)
+                        transform.rotation = Quaternion.LookRotation(look);
+                    game.RepairStarted(Repairing, this);
+                }
+                else if (Time.time - repairTravelStart > 20)
+                {
+                    // Não chega à caixa (caminho bloqueado): desiste e volta à ronda.
+                    StopRepair();
+                    repairRetryAt = Time.time + 20;
+                    ReturnToPatrol();
+                }
+            }
+            else if (Time.time - repairStarted >= repairTime)
+            {
+                var box = Repairing;
+                StopRepair();
+                game.RepairCamera(box, this);
+                ReturnToPatrol();
+            }
+        }
+
+        void StopRepair()
+        {
+            if (State == Mode.Repair)
+                State = Mode.Patrol;
+            Repairing = null;
+            repairStarted = -1;
+        }
+
         void UpdateSight()
         {
             if (SeesPlayer())
@@ -383,6 +464,9 @@ namespace GolpeCalculado
                     game.Say("Foste visto. Quebra a linha de visão e esconde-te!");
                     game.Tone(240);
                 }
+                if (spotted)
+                    game.PlayerSpotted();
+                StopRepair();
                 State = Mode.Chase;
                 PowerCircuit = -1;
                 LastKnown = game.player.transform.position;
@@ -411,6 +495,10 @@ namespace GolpeCalculado
             if (State == Mode.Chase)
             {
                 Go(LastKnown);
+            }
+            else if (State == Mode.Repair)
+            {
+                // A reparar: UpdateRepair trata do caminho e do tempo.
             }
             else if (State == Mode.Patrol && GoToPendingPower())
             {

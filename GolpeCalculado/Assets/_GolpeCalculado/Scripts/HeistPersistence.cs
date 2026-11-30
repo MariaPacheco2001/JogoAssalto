@@ -64,6 +64,11 @@ namespace GolpeCalculado
                 return false;
             if (s.noteValues.Any(v => v == null) || !ValidRevealedZones(s.revealedZones))
                 return false;
+            if (s.burnedFuses == null || s.cutJunctions == null
+                || s.burnedFuses.Distinct().Count() != s.burnedFuses.Length || s.cutJunctions.Distinct().Count() != s.cutJunctions.Length
+                || !s.burnedFuses.All(id => id != "fuse" && Items.Any(i => i.id == id && i.kind == ItemKind.Fuse))
+                || !s.cutJunctions.All(id => Items.Any(i => i.id == id && i.kind == ItemKind.Junction)))
+                return false;
 
             // Cada objeto da cena aparece exatamente uma vez.
             var ids = new HashSet<string>();
@@ -79,7 +84,11 @@ namespace GolpeCalculado
             {
                 var state = s.items.First(i => i.id == item.id);
                 bool collectable = item.kind == ItemKind.Key || item.kind == ItemKind.Tool || item.kind == ItemKind.Fuse;
-                if (collectable && state.used != s.inventory.Contains(item.id))
+                // Um fusível queimado foi apanhado (used) mas já não está no inventário.
+                bool burned = s.burnedFuses.Contains(item.id);
+                if (burned && (!state.used || s.inventory.Contains(item.id)))
+                    return false;
+                if (collectable && !burned && state.used != s.inventory.Contains(item.id))
                     return false;
                 bool lockedDoor = item.kind == ItemKind.Door && !string.IsNullOrEmpty(item.requires);
                 if (lockedDoor && state.open && !s.inventory.Contains(item.requires))
@@ -172,6 +181,8 @@ namespace GolpeCalculado
                 difficulty = (int)Level,
                 revealedZones = RevealedZones,
                 captures = Captures,
+                burnedFuses = BurnedFuses.ToArray(),
+                cutJunctions = CutJunctions.ToArray(),
                 items = Items.Select(i => new ItemSnapshot { id = i.id, used = i.used, open = i.opened, position = i.transform.position }).ToArray()
             };
         }
@@ -267,12 +278,14 @@ namespace GolpeCalculado
             cabinPitch = 0;
             nextStepNoise = 0;
             CancelPowerFailures();
+            ResetMinigames(s);
             ApplyDifficulty();
             RestoreMap(s.revealedZones);
             guard.ResetGuard(guardResetPosition);
             if (secondGuard != null && secondGuard.gameObject.activeInHierarchy)
                 secondGuard.ResetGuard(secondGuardResetPosition);
             ApplyCircuits();
+            RefreshTerminalScreen();
             Physics.SyncTransforms();
         }
 

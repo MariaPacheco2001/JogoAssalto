@@ -40,7 +40,8 @@ public static class IssueAudit
 
 // Os testes da US15 estao em IssueAuditOpcoes.cs, os do resumo final em IssueAuditResumo.cs,
 // os dos quadros eletricos com a tecla E em IssueAuditQuadros.cs, os dos dois vigilantes por nivel em IssueAuditVigilantes.cs
-// e os de previsibilidade (mesmo estimulo repetido 5 vezes) em IssueAuditPrevisibilidade.cs.
+// os de previsibilidade (mesmo estimulo repetido 5 vezes) em IssueAuditPrevisibilidade.cs
+// e os dos minijogos do fusivel e do cabo das camaras em IssueAuditMinijogos.cs.
 public sealed partial class IssueAuditProbe : MonoBehaviour
 {
     HeistGame g;
@@ -363,7 +364,8 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
         yield return null;
         Check(g.Checkpoint == 1 && g.Objective.Contains("Explora"), "#13 Entrada muda progresso e objetivo");
         foreach (string id in new[]{"cais","turno","dia","order","manifest"}) { Item(id).Use(g); g.Show(HeistGame.Page.Play); }
-        Item("fuse").Use(g); Item("socket").Use(g); g.SubmitPin("020713");
+        // Normal: a caixa abre a janela do fusível; o de 16 A é o certo.
+        Item("fuse").Use(g); Item("socket").Use(g); g.InsertFuse(); g.CloseMinigame(); g.SubmitPin("020713");
         Check(g.VaultOpen && g.Objective.Contains("Recupera a mala NC-17"), "#13 Arquivo aberto muda objetivo");
         g.player.Teleport(new Vector3(47,.1f,53), Quaternion.identity); g.SaveCheckpoint(2);
         var snap = JsonUtility.FromJson<HeistSnapshot>(File.ReadAllText(Path.Combine(g.SaveDirectory,"cp2.json")));
@@ -506,6 +508,7 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
         yield return Options();
         yield return Summary();
         yield return Boards();
+        yield return Minigames();
         g.ClearProgress();
         var args=Environment.GetCommandLineArgs();int index=Array.IndexOf(args,"-issueAudit");
         File.WriteAllLines(args[index+1],results);

@@ -43,6 +43,10 @@ namespace GolpeCalculado
         public string[] revealedZones = new string[0];
         // Capturas da partida até este checkpoint. Gravações antigas sem este campo carregam com 0.
         public int captures;
+        // Fusíveis queimados (Normal e Difícil). Gravações antigas sem este campo carregam sem nenhum.
+        public string[] burnedFuses = new string[0];
+        // Caixas de junção com o cabo da câmara cortado. Gravações antigas carregam com as câmaras inteiras.
+        public string[] cutJunctions = new string[0];
     }
 
     // Regras da missão: objetivos, inventário, pistas, circuitos, mala, carrinha e vitória.
@@ -127,7 +131,7 @@ namespace GolpeCalculado
                 if (CaseRecovered) return "Recupera a mala onde a pousaste";
                 if (VaultOpen) return "Recupera a mala NC-17 no arquivo de valores";
                 if (VaultPower) return "Descobre o código de seis algarismos nos documentos";
-                if (Has("fuse")) return "Instala o fusível na alimentação auxiliar do arquivo";
+                if (HeldFuse != null) return "Instala o fusível na alimentação auxiliar do arquivo";
                 if (Has("officeKey")) return "Explora o arquivo e procura o fusível na manutenção";
                 if (Checkpoint > 0) return "Procura acessos, ferramentas e documentos no armazém";
                 return "Estaciona, observa a segurança e escolhe uma entrada";
@@ -152,6 +156,7 @@ namespace GolpeCalculado
             // Guarda o mundo tal como está na cena, para «Novo jogo» e «Recomeçar missão».
             initialState = CaptureSnapshot(0);
             ApplyCircuits();
+            RefreshTerminalScreen();
             // A mistura de áudio só aceita volumes a partir do Start.
             ApplyOptions();
         }
@@ -167,6 +172,9 @@ namespace GolpeCalculado
         // Muda de ecrã. Fora do jogo o tempo e o som ficam parados e o rato fica livre.
         public void Show(Page page)
         {
+            // Mudar de ecrã (pausa, derrota, vitória...) fecha a janela de um minijogo.
+            if (page != Page.Play && MinigameOpen)
+                CloseMinigame();
             Current = page;
             bool playing = page == Page.Play;
             Time.timeScale = playing ? 1 : 0;
@@ -311,6 +319,7 @@ namespace GolpeCalculado
 
         public void ToggleCircuit(int index)
         {
+            junctionFailure[index] = false;
             Circuits[index] = !Circuits[index];
             ApplyCircuits();
             Tone(380);
@@ -347,7 +356,7 @@ namespace GolpeCalculado
                 // Difícil: os dois vigilantes vão ao quadro; o primeiro a chegar religa-o e o outro volta à ronda.
                 int going = guards.Count(g => g.InvestigatePower(circuit, point, false));
                 if (going == guards.Length)
-                    Say("Vigilantes 1 e 2 a caminho do quadro " + BoardName(circuit) + ".");
+                    Say("Vigilantes 1 e 2 a caminho " + (junctionFailure[circuit] ? "da caixa de junção " : "do quadro ") + BoardName(circuit) + ".");
                 else if (going > 0)
                     PowerCheckStarted(circuit);
             }
@@ -381,7 +390,7 @@ namespace GolpeCalculado
         // O vigilante partiu para um quadro desligado.
         public void PowerCheckStarted(int index)
         {
-            Say("O vigilante vai verificar o quadro " + BoardName(index) + ".");
+            Say("O vigilante vai verificar " + (junctionFailure[index] ? "a caixa de junção " : "o quadro ") + BoardName(index) + ".");
         }
 
         // Quantas vezes um vigilante religou um quadro desde o início do jogo (usado pelos testes).
@@ -403,7 +412,10 @@ namespace GolpeCalculado
             Discover("guardPower", "O vigilante volta a ligar os quadros que encontra desligados: cortar a energia só dá uma janela de tempo.");
             // A fala ouve-se (ou aparece como legenda); a barra de mensagens diz qual foi o quadro e junta a pista nova.
             Speak("energiaReposta");
-            Say("O vigilante voltou a ligar o quadro " + BoardName(index) + "." + (newNote ? " Nova pista no diário · J para consultar" : ""));
+            // Depois de um cabo errado cortado na caixa de junção, o vigilante repõe as luzes ali (e não no quadro).
+            string restored = junctionFailure[index] ? "as luzes " + BoardName(index) : "o quadro " + BoardName(index);
+            junctionFailure[index] = false;
+            Say("O vigilante voltou a ligar " + restored + "." + (newNote ? " Nova pista no diário · J para consultar" : ""));
         }
 
         // ---------- Rádio entre vigilantes (só no Difícil) ----------
@@ -687,6 +699,8 @@ namespace GolpeCalculado
 
         public void Captured()
         {
+            // Apanhado com a janela de um minijogo aberta: a janela fecha.
+            CloseMinigame();
             if (Current != Page.Play || TestMode)
                 return;
             Captures++;
@@ -747,7 +761,8 @@ namespace GolpeCalculado
                 return;
 
             ActiveSeconds += Time.deltaTime;
-            if (!TestMode)
+            UpdateMinigame();
+            if (!TestMode && !MinigameOpen)
                 ReadKeys();
             if (!InVan)
                 UpdateOnFoot();

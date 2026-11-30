@@ -44,6 +44,8 @@ namespace GolpeCalculado
         public Button[] checkpointButtons=new Button[3];
         [Header("Confirmação e fim")]
         public Text confirmBody; public Text endTitle; public Text endBody; public Button endRestartButton;
+        [Header("Minijogos (Normal e Difícil)")]
+        [Tooltip("Janela dos minijogos do fusível e dos cabos (Interface > Minijogo), por cima do HUD.")] public MinigameWindow minigame;
         [Header("Resumo do sistema (só na vitória)")]
         [Tooltip("Painel \"O sistema que descobriste\" no ecrã de vitória ou derrota. Fica escondido na derrota.")] public GameObject summaryPanel;
         [Tooltip("Linha \"Descobriste X de 7 ligações\".")] public Text summaryCount;
@@ -103,7 +105,7 @@ namespace GolpeCalculado
                 ui.stage.text = "01 / APROXIMAÇÃO";
             ui.objective.text = Objective;
 
-            string prompt = ActionPrompt();
+            string prompt = MinigameOpen ? "" : ActionPrompt();
             ui.promptPanel.SetActive(prompt.Length > 0);
             ui.prompt.text = prompt;
 
@@ -112,6 +114,9 @@ namespace GolpeCalculado
                 status += "Q Pousar mala  ·  ";
             if (HasThrowable)
                 status += "G Lançar garrafa  ·  ";
+            string fuse = HeldFuse;
+            if (fuse != null)
+                status += "Fusível " + FuseAmps(fuse) + " A  ·  ";
             status += "Pistas: " + Notes.Count + "  ·  Itens e registos: " + Inventory.Count;
             ui.status.text = status;
 

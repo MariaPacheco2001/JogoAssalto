@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 
 namespace GolpeCalculado
@@ -92,6 +93,11 @@ namespace GolpeCalculado
 
             foreach (var camera in FindObjectsByType<HeistCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 camera.exposureToReport = settings.cameraReportTime;
+
+            // Minijogos: os fusíveis de 6 A e 10 A e as caixas de junção só existem no Normal e no Difícil.
+            if (Items != null)
+                foreach (var item in Items.Where(i => i.kind == ItemKind.Junction || (i.kind == ItemKind.Fuse && i.id != "fuse")))
+                    item.gameObject.SetActive(Level != Difficulty.Easy && !item.used);
         }
 
         // Novo jogo: abre o briefing com o Normal pré-selecionado.

@@ -91,6 +91,12 @@ namespace GolpeCalculado
         // Tecla Esc.
         public void Back()
         {
+            // Com a janela de um minijogo aberta, Esc só a fecha (sem penalização).
+            if (MinigameOpen)
+            {
+                CloseMinigame();
+                return;
+            }
             if (Current == Page.Confirm)
             {
                 CancelConfirmation();

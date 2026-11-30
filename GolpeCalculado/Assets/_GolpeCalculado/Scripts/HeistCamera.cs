@@ -25,6 +25,10 @@ namespace GolpeCalculado
         [Tooltip("Intervalo mínimo entre avisos.")] public float reportCooldown = 2;
 
         public bool Powered { get; private set; } = true;
+        // Cabo cortado na caixa de junção: a câmara fica sem sinal mesmo com o quadro ligado (só um vigilante a repara, no Difícil).
+        public bool Cut { get; private set; }
+        // A câmara só vigia com energia e com o cabo inteiro.
+        public bool Working => Powered && !Cut;
 
         float exposure;
         float nextReport;
@@ -32,6 +36,14 @@ namespace GolpeCalculado
         public void SetPowered(bool value)
         {
             Powered = value;
+        }
+
+        public void SetCut(bool value)
+        {
+            Cut = value;
+            exposure = 0;
+            if (led != null && value)
+                led.material.color = Color.black;
         }
 
         public void ResetObservation()
@@ -46,14 +58,14 @@ namespace GolpeCalculado
                 return;
 
             bool sees = false;
-            if (Powered)
+            if (Working)
             {
                 Sweep();
                 sees = SeesPlayer();
             }
 
             exposure = sees ? exposure + Time.deltaTime : 0;
-            led.material.color = !Powered ? Color.black : sees ? Color.red : Color.green;
+            led.material.color = !Working ? Color.black : sees ? Color.red : Color.green;
 
             if (exposure > exposureToReport && Time.time > nextReport)
                 Report();

@@ -13,8 +13,24 @@ namespace GolpeCalculado
         // As sete ligações do sistema, pela ordem do resumo. Cada uma é uma pista do diário (Notes) com este id.
         public static readonly string[] SystemLinks = { "circuit0", "circuit1", "camara", "ruido", "guardPower", "caseAlarm", "darkCrouch" };
 
-        // No Difícil há uma oitava ligação: os vigilantes comunicam por rádio.
-        public string[] LevelLinks => Level == Difficulty.Hard ? SystemLinks.Concat(new[] { "guardRadio" }).ToArray() : SystemLinks;
+        // Ligações de cada nível. Fácil: as sete. Normal: mais o fusível fraco e o cabo da câmara (9).
+        // Difícil: mais o rádio, o fusível, o cabo e a reparação das câmaras pelos vigilantes (11).
+        public string[] LevelLinks
+        {
+            get
+            {
+                if (Level == Difficulty.Easy)
+                    return SystemLinks;
+                var links = SystemLinks.ToList();
+                if (Level == Difficulty.Hard)
+                    links.Add("guardRadio");
+                links.Add("fuseBurn");
+                links.Add("cameraCable");
+                if (Level == Difficulty.Hard)
+                    links.Add("guardCameraRepair");
+                return links.ToArray();
+            }
+        }
 
         // O que aparece no resumo para uma ligação que o jogador não descobriu.
         static readonly Dictionary<string, string> MissedLinks = new Dictionary<string, string>
@@ -27,6 +43,9 @@ namespace GolpeCalculado
             { "caseAlarm", "O sensor da mala tem alimentação de reserva: tirá-la dispara o alarme, mesmo com as luzes desligadas." },
             { "darkCrouch", "Agachada no Corredor B com o quadro B desligado, o vigilante só te vê muito perto." },
             { "guardRadio", "No Difícil os vigilantes falam por rádio: quando um te vê ou recebe o aviso de uma câmara, o outro vai à tua última posição." },
+            { "fuseBurn", "Um fusível mais fraco do que o terminal pede queima com um estalido que atrai o vigilante, e perde-se." },
+            { "cameraCable", "Na caixa de junção de cada câmara, cortar só o cabo da câmara cega-a sem apagar as luzes nem chamar o vigilante." },
+            { "guardCameraRepair", "No Difícil, um vigilante que passe perto de uma caixa de junção com a câmara cortada repara-a em 5 s." },
         };
 
         public const string DarkCrouchNote = "Agachada no Corredor B às escuras, o vigilante só te vê muito perto.";

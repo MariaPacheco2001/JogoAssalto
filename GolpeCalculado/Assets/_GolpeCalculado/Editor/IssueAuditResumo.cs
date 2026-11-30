@@ -90,7 +90,8 @@ public sealed partial class IssueAuditProbe
         g.player.CrouchInput = false; g.Circuits[0] = true; g.ApplyCircuits();
         yield return null;
 
-        // ---------- Contagem com 0, algumas e as 7 ligações ----------
+        // ---------- Contagem com 0, algumas e as 7 ligações (Fácil: sem as ligações dos minijogos) ----------
+        g.SetDifficulty(HeistGame.Difficulty.Easy);
         g.Notes.Clear(); g.Notes["manifest"] = "Documento lido (nao e uma ligacao do sistema).";
         yield return ShowVictory();
         Check(ui.summaryPanel.activeInHierarchy && g.DiscoveredLinks == 0 && ui.summaryCount.text == "Descobriste 0 de 7 ligações"
@@ -111,18 +112,30 @@ public sealed partial class IssueAuditProbe
         Check(fullLayout.Length == 0 && ui.messagePanel.activeSelf, "Resumo: com 7 ligacoes cabe no ecra de vitoria sem tapar nada nem a barra de mensagens" + (fullLayout.Length > 0 ? ": " + fullLayout : ""));
         Check(texts.Where(t => t.text == Closing).All(t => t.transform.IsChildOf(ui.summaryPanel.transform) && t.gameObject.activeInHierarchy), "Resumo: frase final por baixo da lista");
 
-        // ---------- Difícil: oitava ligação (rádio entre vigilantes) ----------
-        Check(!g.LevelLinks.Contains("guardRadio") && g.LevelLinks.Length == 7, "Resumo: no Normal o radio nao entra no resumo (7 ligacoes)");
+        // ---------- Normal: mais o fusível fraco e o cabo da câmara (9). Difícil: mais o rádio e a reparação das câmaras (11) ----------
+        Check(g.LevelLinks.SequenceEqual(HeistGame.SystemLinks), "Resumo: no Facil ficam as 7 ligacoes de sempre (sem radio nem minijogos)");
+        g.SetDifficulty(HeistGame.Difficulty.Normal);
+        yield return ShowVictory();
+        Check(g.LevelLinks.Skip(7).SequenceEqual(new[] { "fuseBurn", "cameraCable" }) && ui.summaryCount.text == "Descobriste 7 de 9 ligações"
+            && SummaryLines().Length == 9 && Missed(7) && Missed(8),
+            "Resumo: no Normal entram o fusivel fraco e o cabo da camara (9 ligacoes), com o e explicacao enquanto nao forem descobertas");
+        g.Notes["fuseBurn"] = HeistGame.FuseBurnNote; g.Notes["cameraCable"] = HeistGame.CameraCableNote;
+        yield return ShowVictory();
+        string normalLayout = LayoutProblems();
+        Check(ui.summaryCount.text == "Descobriste 9 de 9 ligações" && Found(7, "fuseBurn") && Found(8, "cameraCable") && normalLayout.Length == 0,
+            "Resumo: Normal com as 9 ligacoes cabe no ecra de vitoria sem tapar nada" + (normalLayout.Length > 0 ? ": " + normalLayout : ""));
         g.SetDifficulty(HeistGame.Difficulty.Hard);
         yield return ShowVictory();
-        Check(g.LevelLinks.Length == 8 && g.LevelLinks[7] == "guardRadio" && ui.summaryCount.text == "Descobriste 7 de 8 ligações" && SummaryLines().Length == 8 && Missed(7),
-            "Resumo: no Dificil o radio e a oitava ligacao, com o e explicacao enquanto nao for descoberto");
-        g.Notes["guardRadio"] = HeistGame.RadioNote;
+        Check(g.LevelLinks.Skip(7).SequenceEqual(new[] { "guardRadio", "fuseBurn", "cameraCable", "guardCameraRepair" }) && ui.summaryCount.text == "Descobriste 9 de 11 ligações"
+            && SummaryLines().Length == 11 && Missed(7) && Missed(10),
+            "Resumo: no Dificil o radio e a reparacao das camaras juntam-se (11 ligacoes), com o e explicacao enquanto nao forem descobertas");
+        g.Notes["guardRadio"] = HeistGame.RadioNote; g.Notes["guardCameraRepair"] = HeistGame.GuardRepairNote;
         yield return ShowVictory();
         string radioLayout = LayoutProblems();
-        Check(ui.summaryCount.text == "Descobriste 8 de 8 ligações" && Found(7, "guardRadio") && radioLayout.Length == 0,
-            "Resumo: Dificil com as 8 ligacoes cabe no ecra de vitoria sem tapar nada" + (radioLayout.Length > 0 ? ": " + radioLayout : ""));
-        g.Notes.Remove("guardRadio"); g.SetDifficulty(HeistGame.Difficulty.Normal);
+        Check(ui.summaryCount.text == "Descobriste 11 de 11 ligações" && Found(7, "guardRadio") && Found(10, "guardCameraRepair") && radioLayout.Length == 0,
+            "Resumo: Dificil com as 11 ligacoes cabe no ecra de vitoria sem tapar nada" + (radioLayout.Length > 0 ? ": " + radioLayout : ""));
+        foreach (var id in new[] { "guardRadio", "guardCameraRepair", "fuseBurn", "cameraCable" }) g.Notes.Remove(id);
+        g.SetDifficulty(HeistGame.Difficulty.Normal);
         foreach (var gd in g.Guards) gd.enabled = false;
 
         // ---------- Ecrã de captura igual ----------
@@ -149,7 +162,7 @@ public sealed partial class IssueAuditProbe
         typeof(HeistGame).GetProperty("Captures").GetSetMethod(true).Invoke(g, new object[] { 0 });
         g.Notes.Clear(); g.LoadCheckpoint(1);
         yield return ShowVictory();
-        Check(g.Captures == 1 && g.DiscoveredLinks == 3 && ui.summaryCount.text == "Descobriste 3 de 7 ligações"
+        Check(g.Captures == 1 && g.DiscoveredLinks == 3 && ui.summaryCount.text == "Descobriste 3 de 9 ligações"
             && ui.endBody.text.Contains("Tempo de jogo: " + g.PlayTime) && ui.endBody.text.Contains("Capturas: 1"),
             "Resumo: capturas e ligacoes lidas do disco aparecem na vitoria com o tempo de jogo");
         g.Begin(); yield return null;

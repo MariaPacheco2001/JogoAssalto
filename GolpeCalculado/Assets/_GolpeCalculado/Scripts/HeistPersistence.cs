@@ -64,7 +64,7 @@ namespace GolpeCalculado
                 return false;
             if (s.noteValues.Any(v => v == null) || !ValidRevealedZones(s.revealedZones))
                 return false;
-            if (s.burnedFuses == null || s.cutJunctions == null
+            if (s.burnedFuses == null || s.cutJunctions == null || s.introsSeen == null
                 || s.burnedFuses.Distinct().Count() != s.burnedFuses.Length || s.cutJunctions.Distinct().Count() != s.cutJunctions.Length
                 || !s.burnedFuses.All(id => id != "fuse" && Items.Any(i => i.id == id && i.kind == ItemKind.Fuse))
                 || !s.cutJunctions.All(id => Items.Any(i => i.id == id && i.kind == ItemKind.Junction)))
@@ -183,6 +183,7 @@ namespace GolpeCalculado
                 captures = Captures,
                 burnedFuses = BurnedFuses.ToArray(),
                 cutJunctions = CutJunctions.ToArray(),
+                introsSeen = introsSeen.ToArray(),
                 items = Items.Select(i => new ItemSnapshot { id = i.id, used = i.used, open = i.opened, position = i.transform.position }).ToArray()
             };
         }

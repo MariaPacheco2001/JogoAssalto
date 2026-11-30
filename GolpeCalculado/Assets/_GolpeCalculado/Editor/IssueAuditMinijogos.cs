@@ -36,7 +36,7 @@ public sealed partial class IssueAuditProbe
     // Abre a caixa de junção e corta o cabo da câmara pela ponta de baixo (como o jogador, pela janela).
     IEnumerator CutCamera(HeistItem box)
     {
-        box.Use(g); yield return null;
+        box.Use(g); g.DismissIntro(); yield return null;
         g.ui.minigame.ClickEnd(g.Cables(box).CameraEnd);
         yield return WaitClosed();
     }
@@ -132,7 +132,12 @@ public sealed partial class IssueAuditProbe
             }
             camera.lens.localRotation = lensRotation;
             g.player.view.transform.LookAt(box.transform.position); Physics.SyncTransforms();
-            Check(seen == 0 && g.Target() == box, "Cabo: junto da caixa " + HeistGame.CameraName(box.circuit) + " a camara nao ve o jogador em " + phases + " fases do varrimento, e o E abre a caixa");
+            // O alvo verifica-se já: no frame seguinte o PlayerMotor volta a pôr a vista na inclinação dele.
+            bool targeted = g.Target() == box;
+            yield return null;
+            string expectedPrompt = box.circuit == 0 ? "E – Abrir caixa de junção (câmara do Corredor B)" : "E – Abrir caixa de junção (câmara do escritório)";
+            Check(seen == 0 && targeted && ui.prompt.text == expectedPrompt,
+                "Cabo: junto da caixa " + HeistGame.CameraName(box.circuit) + " a camara nao ve o jogador em " + phases + " fases do varrimento, e aparece '" + ui.prompt.text + "'");
             g.player.view.transform.localRotation = Quaternion.identity;
         }
 
@@ -155,7 +160,7 @@ public sealed partial class IssueAuditProbe
                 var guard = g.guard; guard.ResetGuard(listen);
                 Item(id).Use(g); yield return null;
                 bool held = g.HeldFuse == id && ui.status.text.Contains("Fusível " + amps + " A");
-                socket.Use(g); yield return null;
+                socket.Use(g); g.DismissIntro(); yield return null;
                 bool open = g.ActiveMinigame == HeistGame.Minigame.Fuse && ui.minigame.gameObject.activeInHierarchy && ScreenOff
                     && Time.timeScale == (level == HeistGame.Difficulty.Normal ? 0 : 1);
                 int alerts = g.NoiseAlerts;
@@ -173,16 +178,16 @@ public sealed partial class IssueAuditProbe
                 Check(!g.MinigameOpen && Time.timeScale == 1 && !ui.minigame.gameObject.activeSelf && g.Current == HeistGame.Page.Play, name + ": a janela mostra o resultado e fecha");
                 if (id != "fuse")
                 {
-                    Item("fuse").Use(g); socket.Use(g); g.InsertFuse(); yield return WaitClosed();
+                    Item("fuse").Use(g); socket.Use(g); g.DismissIntro(); g.InsertFuse(); yield return WaitClosed();
                     Check(g.VaultPower && ScreenOn && g.SubmitPin(g.vaultCode), name + ": depois de queimar, o de 16 A acende o terminal e o codigo abre o arquivo");
                 }
             }
 
             // Pista do fusível só da primeira vez.
             FreshLevel(level);
-            Item("fuse6").Use(g); socket.Use(g); g.InsertFuse(); yield return WaitClosed();
+            Item("fuse6").Use(g); socket.Use(g); g.DismissIntro(); g.InsertFuse(); yield return WaitClosed();
             bool first = g.Feedback.Contains("Nova pista");
-            Item("fuse10").Use(g); socket.Use(g); g.InsertFuse(); yield return WaitClosed();
+            Item("fuse10").Use(g); socket.Use(g); g.DismissIntro(); g.InsertFuse(); yield return WaitClosed();
             Check(first && g.Feedback == "O fusível queimou — não aguenta o terminal" && g.BurnedFuses.Count == 2,
                 "Fusivel " + LevelName(level) + ": a pista do fusivel fraco so aparece da primeira vez");
 
@@ -194,7 +199,7 @@ public sealed partial class IssueAuditProbe
 
             // Arrastar com o rato: largar fora do encaixe não faz nada; largar no encaixe instala.
             FreshLevel(level);
-            Item("fuse").Use(g); socket.Use(g); yield return null;
+            Item("fuse").Use(g); socket.Use(g); g.DismissIntro(); yield return null;
             var w = ui.minigame;
             Vector2 slotScreen = RectTransformUtility.WorldToScreenPoint(null, w.Slot.position);
             Vector2 home = w.Card.anchoredPosition;
@@ -209,7 +214,7 @@ public sealed partial class IssueAuditProbe
             FreshLevel(level);
             Item("dia").Use(g); g.Show(HeistGame.Page.Play); Item("order").Use(g); g.Show(HeistGame.Page.Play);
             string dia = g.Notes["dia"], order = g.Notes["order"];
-            socket.Use(g); string missing = g.Feedback;
+            socket.Use(g); g.DismissIntro(); string missing = g.Feedback;
             if (level == HeistGame.Difficulty.Normal)
                 Check(dia.Contains("O terminal do arquivo precisa de um fusível de 16 A.") && order.Contains("16 A") && missing.Contains("16 A"),
                     "Fusivel Normal: a Ficha de manutencao diz 'O terminal do arquivo precisa de um fusivel de 16 A.'");
@@ -227,10 +232,10 @@ public sealed partial class IssueAuditProbe
                 int circuit = box.circuit; string cam = HeistGame.CameraName(circuit); string name = "Cabo " + LevelName(level) + " camara " + cam;
                 FreshLevel(level); yield return null;
                 var camera = g.JunctionCamera(box); var layout = g.Cables(box); var lights = circuit == 0 ? g.circuitBLights : g.circuitCLights;
-                box.Use(g); yield return null;
+                box.Use(g); g.DismissIntro(); yield return null;
                 var w = ui.minigame;
                 bool opened = g.ActiveMinigame == HeistGame.Minigame.Cable && w.Wires.Length == layout.labels.Length && w.Ends.Length == layout.labels.Length
-                    && w.title.text.EndsWith("Câmara " + cam);
+                    && w.title.text.EndsWith("Câmara " + HeistGame.CameraTitle(circuit)) && w.objective.text == "Objetivo: cortar o cabo da câmara " + cam + " sem apagar as luzes.";
                 // Realce: no Normal o cabo inteiro até à etiqueta; no Difícil só a ponta.
                 int end = layout.CameraEnd, top = layout.Camera;
                 var labelBefore = w.Labels[top].color;
@@ -241,17 +246,18 @@ public sealed partial class IssueAuditProbe
                 w.HoverEnd(end, false);
                 w.ClickEnd(end); yield return null;
                 Check(opened && highlight && camera.Cut && !camera.Working && camera.led.material.color == Color.black && g.Circuits[circuit] && lights.All(l => l.enabled)
-                    && g.Feedback.StartsWith("Câmara " + cam + " sem sinal") && g.Notes.ContainsKey("cameraCable") && w.CameraLamp.color != new Color(.95f, .2f, .18f),
+                    && g.Feedback.StartsWith("Câmara " + HeistGame.CameraTitle(circuit) + " sem sinal") && g.Notes.ContainsKey("cameraCable")
+                    && (level == HeistGame.Difficulty.Hard ? w.CameraLamp == null && w.LightsLamp == null : w.CameraLamp.color != new Color(.95f, .2f, .18f)),
                     name + ": " + (level == HeistGame.Difficulty.Normal ? "o rato realca o cabo inteiro" : "o rato realca so a ponta") + "; cabo certo apaga a camara e deixa as luzes acesas");
                 yield return WaitClosed();
                 g.ToggleCircuit(circuit); g.ToggleCircuit(circuit); yield return null;
-                box.Use(g);
+                box.Use(g); g.DismissIntro();
                 Check(camera.Cut && !camera.Working && !g.MinigameOpen && g.Feedback == "A câmara " + cam + " já está sem sinal.",
                     name + ": religar o quadro nao volta a ligar a camara");
 
                 // Cabo errado: as luzes apagam e um vigilante vem à caixa, com as mensagens de sempre.
                 FreshLevel(level); HidePlayer(); yield return null;
-                box.Use(g); yield return null;
+                box.Use(g); g.DismissIntro(); yield return null;
                 int wrongEnd = Enumerable.Range(0, layout.labels.Length).First(e => layout.CableAtEnd(e) != layout.Camera);
                 int wrongTop = layout.CableAtEnd(wrongEnd);
                 ui.minigame.ClickEnd(wrongEnd); yield return null;
@@ -273,7 +279,7 @@ public sealed partial class IssueAuditProbe
                     && g.Feedback.StartsWith("O vigilante voltou a ligar as luzes " + HeistGame.BoardName(circuit) + "."),
                     name + ": cabo errado apaga as luzes, fecha a janela, o vigilante vai a caixa e volta a ligar (" + (Time.time - start).ToString("0") + " s)");
                 foreach (var gd in g.Guards) gd.enabled = false;
-                box.Use(g); yield return null;
+                box.Use(g); g.DismissIntro(); yield return null;
                 Check(g.MinigameOpen && ui.minigame.Wires[wrongTop].cutFrom >= ui.minigame.Wires[wrongTop].cutTo, name + ": com a luz reposta o cabo errado volta a aparecer inteiro");
                 g.Back();
             }
@@ -310,7 +316,7 @@ public sealed partial class IssueAuditProbe
         bad = JsonUtility.FromJson<HeistSnapshot>(json); bad.cutJunctions = new[] { "keypad" }; File.WriteAllText(cp1, JsonUtility.ToJson(bad));
         Check(badFuse && !g.HasSave(1), "Gravacao com fusivel de 16 A queimado ou caixa desconhecida e rejeitada");
         FreshLevel(HeistGame.Difficulty.Normal);
-        Item("fuse6").Use(g); socket.Use(g); g.InsertFuse(); yield return WaitClosed();
+        Item("fuse6").Use(g); socket.Use(g); g.DismissIntro(); g.InsertFuse(); yield return WaitClosed();
         g.SaveCheckpoint(1); g.BurnedFuses.Clear();
         Check(g.LoadCheckpoint(1) && g.BurnedFuses.Contains("fuse6") && !Item("fuse6").gameObject.activeSelf && !g.Has("fuse6"), "Fusivel queimado fica perdido depois de carregar o checkpoint");
         foreach (var gd in g.Guards) gd.enabled = false;
@@ -359,10 +365,11 @@ public sealed partial class IssueAuditProbe
         yield return new WaitForSeconds(1);
         Item("fuse").Use(g);
         Vector3 p0 = walker.transform.position;
-        socket.Use(g);
+        socket.Use(g); g.DismissIntro(); g.MinigamePointerMoved();
         float real0 = Time.realtimeSinceStartup; bool frozenAll = true;
         while (Time.realtimeSinceStartup - real0 < 9.5f) { frozenAll &= Time.timeScale == 0 && Vector3.Distance(walker.transform.position, p0) < .01f; yield return null; }
-        string bar9 = ui.minigame.barText.text; bool barShown = ui.minigame.bar.activeSelf && ui.minigame.barFill.fillAmount > 0 && ui.minigame.barFill.fillAmount < .1f;
+        string bar9 = ui.minigame.barText.text; bool barShown = ui.minigame.bar.activeSelf && ui.minigame.barFill.fillAmount > 0 && ui.minigame.barFill.fillAmount < .1f
+            && ui.minigame.barFill.rectTransform.anchorMax.x < .1f;
         while (Time.realtimeSinceStartup - real0 < 10.4f) yield return null;
         bool resumed = Time.timeScale == 1;
         yield return new WaitForSeconds(1);
@@ -373,26 +380,26 @@ public sealed partial class IssueAuditProbe
         g.Back(); yield return null;
         Check(!g.MinigameOpen && g.Current == HeistGame.Page.Play && Time.timeScale == 1 && g.HeldFuse == "fuse" && !g.VaultPower && g.Captures == captures && g.NoiseAlerts == alertsBefore,
             "Pausa Normal: Esc fecha a janela sem penalizacao (nao abre a pausa, o fusivel fica na mao)");
-        socket.Use(g); yield return null;
+        socket.Use(g); g.DismissIntro(); yield return null;
         Check(g.MinigameOpen && Time.timeScale == 1 && !g.MinigameFrozen && g.PauseLeft(socket) == 0 && ui.minigame.barText.text == "O mundo voltou a correr",
             "Pausa Normal: os 10 s desta caixa nao voltam ao fechar e reabrir");
         g.Back();
-        boxB.Use(g); yield return new WaitForSecondsRealtime(3);
+        boxB.Use(g); g.DismissIntro(); g.MinigamePointerMoved(); yield return new WaitForSecondsRealtime(3);
         g.Back(); bool escFrozen = !g.MinigameOpen && Time.timeScale == 1 && g.Current == HeistGame.Page.Play;
         float leftB = g.PauseLeft(boxB);
-        boxB.Use(g); yield return null; bool frozenB = Time.timeScale == 0 && g.MinigameFrozen; g.Back();
+        boxB.Use(g); g.DismissIntro(); yield return null; bool frozenB = Time.timeScale == 0 && g.MinigameFrozen; g.Back();
         Check(escFrozen && frozenB && leftB > 6.5f && leftB < 7.5f,
             "Pausa Normal: cada caixa tem os seus 10 s (3 s gastos deixam " + leftB.ToString("0.0") + " s) e Esc fecha tambem com o mundo parado");
         walker.enabled = false;
         g.SaveCheckpoint(1); g.LoadCheckpoint(1); foreach (var gd in g.Guards) gd.enabled = false;
-        socket.Use(g); yield return null;
+        socket.Use(g); g.DismissIntro(); yield return null;
         Check(g.MinigameFrozen && Time.timeScale == 0 && g.PauseLeft(socket) > 9.5f, "Pausa Normal: os 10 s repoem-se ao carregar um checkpoint");
         g.Back();
 
         FreshLevel(HeistGame.Difficulty.Hard); HidePlayer();
         walker.ResetGuard(g.guardResetPosition); walker.enabled = true;
         yield return new WaitForSeconds(1);
-        Item("fuse").Use(g); socket.Use(g);
+        Item("fuse").Use(g); socket.Use(g); g.DismissIntro();
         p0 = walker.transform.position; Vector3 me = g.player.transform.position;
         g.player.MoveInput = new Vector2(0, 1);
         yield return new WaitForSecondsRealtime(3);
@@ -404,18 +411,102 @@ public sealed partial class IssueAuditProbe
         walker.enabled = false;
 
         FreshLevel(HeistGame.Difficulty.Easy);
-        Item("fuse").Use(g); socket.Use(g);
+        Item("fuse").Use(g); socket.Use(g); g.DismissIntro();
         Check(!g.MinigameOpen && g.VaultPower && Time.timeScale == 1, "Pausa Facil: sem janela (o E instala logo)");
+
+
+        // ---------- Cabos sempre visíveis, rato só mostra, tempo do Normal e cartão da primeira vez ----------
+        var populate = typeof(Graphic).GetMethod("OnPopulateMesh", BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(VertexHelper) }, null);
+        foreach (var level in new[] { HeistGame.Difficulty.Normal, HeistGame.Difficulty.Hard })
+        {
+            foreach (var box in boxes)
+            {
+                string name = "Cabos " + LevelName(level) + " camara " + HeistGame.CameraName(box.circuit);
+                FreshLevel(level);
+                box.Use(g); g.DismissIntro(); yield return null;
+                var w = ui.minigame; var layout = g.Cables(box);
+                // Sem o rato por cima: cada cabo tem quem o desenhe, malha, cor opaca e vai da sua etiqueta à sua ponta.
+                bool drawn = w.Wires.Length == layout.labels.Length && Enumerable.Range(0, w.Wires.Length).All(i =>
+                {
+                    var wire = w.Wires[i];
+                    var vh = new VertexHelper(); populate.Invoke(wire, new object[] { vh });
+                    return wire.GetComponent<CanvasRenderer>() != null && wire.isActiveAndEnabled && !wire.canvasRenderer.cull && wire.color.a > .99f && wire.width >= 6
+                        && vh.currentVertCount >= 40 * 4 && wire.cutFrom >= wire.cutTo
+                        && Mathf.Abs(wire.from.x - w.Labels[i].rectTransform.anchoredPosition.x) < .5f && Mathf.Abs(wire.to.x - w.Ends[layout.bottom[i]].rectTransform.anchoredPosition.x) < .5f;
+                });
+                bool cross = Enumerable.Range(0, layout.bottom.Length).Any(i => layout.bottom[i] != i);
+                bool colors = level == HeistGame.Difficulty.Normal ? w.Wires.Select(x => x.color).Distinct().Count() == w.Wires.Length : w.Wires.Select(x => x.color).Distinct().Count() == 1;
+                Check(drawn && cross && colors, name + ": os " + w.Wires.Length + " cabos aparecem ao abrir, sem o rato por cima, da etiqueta de cima a ponta de baixo, a cruzar-se"
+                    + (level == HeistGame.Difficulty.Normal ? ", de cores diferentes" : ", todos cinzentos"));
+                // Passar o rato por todas as pontas só mostra: nada é cortado.
+                for (int e = 0; e < w.Ends.Length; e++) { w.HoverEnd(e, true); w.HoverEnd(e, false); }
+                Check(g.MinigameOpen && !g.MinigameResult && !g.CameraCut(box) && g.Circuits[box.circuit] && w.Wires.All(x => x.cutFrom >= x.cutTo),
+                    name + ": passar o rato pelas " + w.Ends.Length + " pontas nao corta nada");
+                Check(w.hint.text == (level == HeistGame.Difficulty.Normal ? "Passa o rato numa ponta para ver o cabo. Clica para o cortar." : "Segue o cabo com os olhos. Clica numa ponta para a cortar.")
+                    && (level == HeistGame.Difficulty.Normal) == (w.CameraLamp != null), name + ": frase de ajuda do nivel e legenda das luzes " + (level == HeistGame.Difficulty.Normal ? "visivel" : "escondida"));
+                g.Back();
+            }
+        }
+
+        // Normal: os 10 s só começam com o primeiro movimento do rato, ou ao fim de 2 s.
+        FreshLevel(HeistGame.Difficulty.Normal);
+        Item("fuse").Use(g); socket.Use(g); g.DismissIntro();
+        yield return new WaitForSecondsRealtime(1.5f);
+        float beforeMove = g.PauseLeft(socket); bool frozenWaiting = Time.timeScale == 0 && !g.MinigameClockStarted;
+        g.MinigamePointerMoved();
+        yield return new WaitForSecondsRealtime(1);
+        float afterMove = g.PauseLeft(socket);
+        Check(frozenWaiting && beforeMove == g.minigamePause && afterMove > 8.7f && afterMove < 9.3f,
+            "Tempo Normal: parado sem contar ate mexer o rato (" + beforeMove.ToString("0.0") + " s ao fim de 1,5 s) e a contar depois (" + afterMove.ToString("0.0") + " s 1 s depois)");
+        g.Back();
+        boxB.Use(g); g.DismissIntro();
+        yield return new WaitForSecondsRealtime(2.6f);
+        float noMove = g.PauseLeft(boxB);
+        Check(g.MinigameClockStarted && noMove > 9.2f && noMove < 9.75f && Time.timeScale == 0,
+            "Tempo Normal: sem mexer o rato comeca a contar ao fim de 2 s (" + noMove.ToString("0.0") + " s restantes aos 2,6 s)");
+        g.Back();
+
+        // Cartão da primeira vez: uma vez por partida em cada tipo de caixa, fecha com um clique e não gasta tempo.
+        FreshLevel(HeistGame.Difficulty.Normal);
+        Item("fuse").Use(g); socket.Use(g); yield return null;
+        var introFuse = ui.minigame.Intro;
+        bool fuseCard = g.MinigameIntro && introFuse != null && introFuse.activeInHierarchy && introFuse.GetComponentsInChildren<Text>().Any(t => t.text == HeistGame.FuseIntro);
+        yield return new WaitForSecondsRealtime(3);
+        bool noTime = g.PauseLeft(socket) == g.minigamePause && !g.InsertFuse() && !g.VaultPower && Time.timeScale == 0;
+        introFuse.GetComponent<Button>().onClick.Invoke(); yield return null;
+        bool dismissed = !g.MinigameIntro && ui.minigame.Intro == null && g.MinigameOpen;
+        g.Back(); socket.Use(g); yield return null;
+        bool once = !g.MinigameIntro && ui.minigame.Intro == null;
+        g.Back();
+        Check(fuseCard && noTime && dismissed && once,
+            "Cartao do fusivel: aparece na primeira vez, nao gasta os 10 s nem deixa instalar, fecha com um clique e nao volta a aparecer");
+        boxB.Use(g); yield return null;
+        bool cableCard = g.MinigameIntro && ui.minigame.Intro != null && ui.minigame.Intro.GetComponentsInChildren<Text>().Any(t => t.text == HeistGame.CableIntro)
+            && g.PauseLeft(boxB) == g.minigamePause && !g.CutCable(g.Cables(boxB).CameraEnd) && !g.CameraCut(boxB);
+        g.DismissIntro(); g.Back();
+        boxC.Use(g); yield return null;
+        bool cableOnce = !g.MinigameIntro && ui.minigame.Intro == null;
+        g.Back();
+        g.SaveCheckpoint(1); g.LoadCheckpoint(1); foreach (var gd in g.Guards) gd.enabled = false;
+        boxB.Use(g); yield return null;
+        bool afterCheckpoint = !g.MinigameIntro;
+        g.Back();
+        FreshLevel(HeistGame.Difficulty.Normal);
+        boxB.Use(g); yield return null;
+        bool newGame = g.MinigameIntro;
+        g.Back();
+        Check(cableCard && cableOnce && afterCheckpoint && newGame,
+            "Cartao das caixas de juncao: so na primeira caixa da partida (nao na segunda nem depois de um checkpoint), sem gastar tempo nem deixar cortar; volta num jogo novo");
 
         // ---------- Visto ou apanhado com a janela aberta ----------
         FreshLevel(HeistGame.Difficulty.Hard);
-        Item("fuse").Use(g); socket.Use(g);
+        Item("fuse").Use(g); socket.Use(g); g.DismissIntro();
         g.guard.ResetGuard(new Vector3(24, .06f, 34)); g.guard.transform.rotation = Quaternion.Euler(0, 180, 0);
         g.player.Teleport(new Vector3(24, .1f, 29), Quaternion.identity); Physics.SyncTransforms();
         g.guard.enabled = true; yield return new WaitForSeconds(.5f); g.guard.enabled = false;
         Check(g.guard.State == HeistGuard.Mode.Chase && !g.MinigameOpen && g.player.controlled, "Visto com a janela aberta: a janela fecha");
         FreshLevel(HeistGame.Difficulty.Normal);
-        boxC.Use(g); bool wasOpen = g.MinigameOpen;
+        boxC.Use(g); g.DismissIntro(); bool wasOpen = g.MinigameOpen;
         g.TestMode = false; g.Captured(); g.TestMode = true;
         Check(wasOpen && !g.MinigameOpen && g.Current == HeistGame.Page.Defeat && !ui.minigame.gameObject.activeSelf, "Apanhado com a janela aberta: a janela fecha");
         g.ClearProgress();

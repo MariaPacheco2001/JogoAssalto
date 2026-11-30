@@ -173,7 +173,7 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
             g.player.MoveInput = Vector2.zero;
             target.Use(g);
             // Normal: a caixa de alimentação abre a janela do fusível; o bot leva o de 16 A (o certo) e instala-o logo.
-            if (id == "socket" && g.MinigameOpen) { g.InsertFuse(); g.CloseMinigame(); }
+            if (id == "socket" && g.MinigameOpen) { g.DismissIntro(); g.InsertFuse(); g.CloseMinigame(); }
             if (g.Current != HeistGame.Page.Play) g.Show(HeistGame.Page.Play);
             if (target.kind == ItemKind.Door && (id == "loadingDoor" || id == "serviceDoor")) run.inside = true;
             if (target.kind == ItemKind.Door)

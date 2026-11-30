@@ -12,6 +12,7 @@ namespace GolpeCalculado
     {
         [Header("Moldura (no Canvas)")]
         public Text title;
+        [Tooltip("Linha do objetivo, sempre visível no topo da janela.")] public Text objective;
         public Text hint;
         public GameObject bar;
         public Image barFill;
@@ -60,8 +61,6 @@ namespace GolpeCalculado
             hard = game.Level == HeistGame.Difficulty.Hard;
             gameObject.SetActive(true);
             Clear();
-            barFill.type = Image.Type.Filled;
-            barFill.fillMethod = Image.FillMethod.Horizontal;
             if (kind == HeistGame.Minigame.Fuse)
                 BuildFuse();
             else
@@ -84,6 +83,7 @@ namespace GolpeCalculado
                 Destroy(child);
             }
             layout = null;
+            intro = null;
             wires = null;
             ends = labels = null;
             slot = card = null;
@@ -93,9 +93,15 @@ namespace GolpeCalculado
         public void RefreshBar(bool normal, float left, float total)
         {
             bar.SetActive(true);
+            // A barra encolhe pela largura (uma Image sem sprite não respeita o modo Filled).
+            float fraction = normal && left > 0 ? left / total : 0;
+            var fill = barFill.rectTransform;
+            fill.anchorMin = Vector2.zero;
+            fill.anchorMax = new Vector2(fraction, 1);
+            fill.offsetMin = fill.offsetMax = Vector2.zero;
             if (normal && left > 0)
             {
-                barFill.fillAmount = left / total;
+                barFill.fillAmount = fraction;
                 barFill.color = frozenColor;
                 barText.text = "Mundo parado · " + Mathf.CeilToInt(left) + " s";
                 barText.color = frozenColor;
@@ -112,7 +118,7 @@ namespace GolpeCalculado
 
         Image Box(string name, Transform parent, Vector2 position, Vector2 size, Color color, bool raycast = false)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             go.transform.SetParent(parent, false);
             var rect = (RectTransform)go.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
@@ -126,7 +132,7 @@ namespace GolpeCalculado
 
         Text Label(string name, Transform parent, Vector2 position, Vector2 size, string text, int fontSize, Color color, FontStyle style = FontStyle.Normal)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
             go.transform.SetParent(parent, false);
             var rect = (RectTransform)go.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
@@ -172,12 +178,14 @@ namespace GolpeCalculado
         void BuildFuse()
         {
             title.text = "Caixa de alimentação — Terminal do arquivo";
+            if (objective != null)
+                objective.text = "Objetivo: alimentar o terminal do arquivo.";
             hint.text = "Arrasta o fusível para o encaixe.";
             Rect r = content.rect;
             float left = -r.width * .22f, right = r.width * .22f;
 
             Label("Título do encaixe", content, new Vector2(left, r.yMax - 14), new Vector2(320, 26), "ENCAIXE DO TERMINAL", 18, textColor, FontStyle.Bold);
-            lamp = Box("Luz do encaixe", content, new Vector2(left, r.yMax - 44), new Vector2(22, 22), new Color(.25f, .25f, .25f));
+            lamp = Box("Luz do encaixe", content, new Vector2(left, r.yMax - 38), new Vector2(22, 22), new Color(.25f, .25f, .25f));
             var slotImage = Box("Encaixe", content, new Vector2(left, -14), new Vector2(190, 230), new Color(.16f, .18f, .19f));
             slot = slotImage.rectTransform;
             slotOutline = slotImage.gameObject.AddComponent<Outline>();
@@ -263,19 +271,26 @@ namespace GolpeCalculado
         {
             layout = game.Cables(item);
             int n = layout.labels.Length;
-            title.text = "Caixa de junção — Câmara " + HeistGame.CameraName(item.circuit);
+            title.text = "Caixa de junção — Câmara " + HeistGame.CameraTitle(item.circuit);
+            if (objective != null)
+                objective.text = "Objetivo: cortar o cabo da câmara " + HeistGame.CameraName(item.circuit) + " sem apagar as luzes.";
+            // Passar o rato só mostra; só o clique corta.
             hint.text = hard
-                ? "Segue cada cabo com os olhos a partir das etiquetas. Clica numa ponta de baixo para a cortar."
-                : "Passa o rato pelas pontas de baixo para ver o cabo até à etiqueta. Clica numa ponta para a cortar.";
+                ? "Segue o cabo com os olhos. Clica numa ponta para a cortar."
+                : "Passa o rato numa ponta para ver o cabo. Clica para o cortar.";
             Rect r = content.rect;
             float labelY = r.yMax - 50, endY = r.yMin + 24;
             float labelWidth = Mathf.Min(116, (r.width - 120) / n - 12);
 
-            // Luzes de estado: a câmara (vermelha, acesa) e as luzes da zona (amarelas).
-            cameraLamp = Box("Luz da câmara", content, new Vector2(r.xMax - 200, r.yMax - 10), new Vector2(16, 16), new Color(.95f, .2f, .18f));
-            Label("Texto da câmara", content, new Vector2(r.xMax - 150, r.yMax - 10), new Vector2(80, 20), "CÂMARA", 14, textColor);
-            lightsLamp = Box("Luz das luzes", content, new Vector2(r.xMax - 90, r.yMax - 10), new Vector2(16, 16), new Color(1, .85f, .35f));
-            Label("Texto das luzes", content, new Vector2(r.xMax - 48, r.yMax - 10), new Vector2(70, 20), "LUZES", 14, textColor);
+            // Luzes de estado (só no Normal): a câmara (vermelha, acesa) e as luzes da zona (amarelas).
+            cameraLamp = lightsLamp = null;
+            if (!hard)
+            {
+                cameraLamp = Box("Luz da câmara", content, new Vector2(r.xMax - 200, r.yMax - 10), new Vector2(16, 16), new Color(.95f, .2f, .18f));
+                Label("Texto da câmara", content, new Vector2(r.xMax - 150, r.yMax - 10), new Vector2(80, 20), "CÂMARA", 14, textColor);
+                lightsLamp = Box("Luz das luzes", content, new Vector2(r.xMax - 90, r.yMax - 10), new Vector2(16, 16), new Color(1, .85f, .35f));
+                Label("Texto das luzes", content, new Vector2(r.xMax - 48, r.yMax - 10), new Vector2(70, 20), "LUZES", 14, textColor);
+            }
 
             labels = new Image[n];
             for (int i = 0; i < n; i++)
@@ -299,18 +314,22 @@ namespace GolpeCalculado
             wires = new CableWire[n];
             for (int i = 0; i < n; i++)
             {
-                var go = new GameObject("Cabo " + (i + 1), typeof(RectTransform), typeof(CableWire));
+                // Sem CanvasRenderer o cabo não é desenhado (era o que acontecia: só se viam as etiquetas e as pontas).
+                var go = new GameObject("Cabo " + (i + 1), typeof(RectTransform), typeof(CanvasRenderer), typeof(CableWire));
                 go.transform.SetParent(content, false);
                 var rect = (RectTransform)go.transform;
-                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
-                rect.anchoredPosition = Vector2.zero;
-                rect.sizeDelta = Vector2.zero;
+                // O cabo ocupa a área toda do conteúdo (com um retângulo de tamanho zero o Canvas não o desenhava).
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.pivot = new Vector2(.5f, .5f);
+                rect.offsetMin = rect.offsetMax = Vector2.zero;
                 var wire = go.GetComponent<CableWire>();
                 wire.from = new Vector2(CableX(i), labelY - 16);
                 wire.to = new Vector2(CableX(layout.bottom[i]), endY + 14);
                 wire.width = 7;
                 wire.color = layout.colors[i];
                 wire.raycastTarget = false;
+                wire.SetVerticesDirty();
                 wires[i] = wire;
             }
 
@@ -330,7 +349,8 @@ namespace GolpeCalculado
             {
                 wires[wrong].SetCut(true);
                 ends[layout.bottom[wrong]].color = CutEnd;
-                lightsLamp.color = CutEnd;
+                if (lightsLamp != null)
+                    lightsLamp.color = CutEnd;
             }
         }
 
@@ -353,6 +373,43 @@ namespace GolpeCalculado
             labels[top].color = on ? LabelLit : LabelColor;
         }
 
+        // ---------- Cartão da primeira vez ----------
+
+        GameObject intro;
+        public GameObject Intro => intro;
+
+        // Cartão curto por cima do conteúdo, na primeira vez que se abre cada tipo de caixa. Fecha com um clique.
+        public void ShowIntro(string text)
+        {
+            if (intro != null)
+                Destroy(intro);
+            intro = null;
+            if (string.IsNullOrEmpty(text))
+                return;
+            Rect r = content.rect;
+            var cover = Box("Cartão da primeira vez", content, Vector2.zero, r.size, new Color(.05f, .06f, .07f, .88f), true);
+            intro = cover.gameObject;
+            var card = Box("Cartão", cover.transform, Vector2.zero, new Vector2(Mathf.Min(560, r.width - 40), 170), new Color(.16f, .18f, .19f));
+            var outline = card.gameObject.AddComponent<Outline>();
+            outline.effectColor = frozenColor;
+            outline.effectDistance = new Vector2(2, -2);
+            Label("Texto", card.transform, new Vector2(0, 18), new Vector2(card.rectTransform.sizeDelta.x - 40, 110), text, 17, textColor);
+            Label("Continuar", card.transform, new Vector2(0, -62), new Vector2(300, 24), "Clica para continuar", 15, frozenColor, FontStyle.Bold);
+            var button = cover.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(() => game.DismissIntro());
+        }
+
+        public void HideIntro()
+        {
+            if (intro != null)
+            {
+                intro.SetActive(false);
+                Destroy(intro);
+            }
+            intro = null;
+        }
+
         public void ClickEnd(int end)
         {
             if (layout != null)
@@ -372,10 +429,9 @@ namespace GolpeCalculado
             labels[top].color = LabelColor;
             var spark = Box("Faísca", content, wire.Point(.84f), new Vector2(30, 30), Color.clear);
             StartCoroutine(Flash(spark, new Color(1, .92f, .45f, 1), .5f));
-            if (camera)
-                cameraLamp.color = CutEnd;
-            else
-                lightsLamp.color = CutEnd;
+            var lamp = camera ? cameraLamp : lightsLamp;
+            if (lamp != null)
+                lamp.color = CutEnd;
         }
     }
 }

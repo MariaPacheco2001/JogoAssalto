@@ -55,7 +55,7 @@ namespace GolpeCalculado
             Check(g.Has("manifest")&&g.Notes.ContainsKey("turno")&&g.Notes.ContainsKey("order"),"Documentos recolhidos e diário atualizado");
             Check(!g.SubmitPin("020713")&&!g.VaultOpen,"Terminal não abre sem energia");
             Item("fuse").Use(g);Item("socket").Use(g);Check(g.MinigameOpen&&g.ActiveMinigame==HeistGame.Minigame.Fuse,"Caixa de alimentação abre a janela do fusível (Normal)");
-            g.InsertFuse();g.CloseMinigame();Check(g.VaultPower,"Fusível de 16 A instala alimentação auxiliar");
+            g.DismissIntro();g.InsertFuse();g.CloseMinigame();Check(g.VaultPower,"Fusível de 16 A instala alimentação auxiliar");
             Check(!g.SubmitPin("000000")&&!g.VaultOpen,"Código errado não abre arquivo");
             Check(g.SubmitPin("020713")&&g.vaultDoor.opened,"Código dos documentos abre arquivo");
             yield return new WaitForSeconds(1.2f);

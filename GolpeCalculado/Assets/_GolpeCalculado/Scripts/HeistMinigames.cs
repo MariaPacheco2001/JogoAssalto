@@ -73,6 +73,18 @@ namespace GolpeCalculado
         public bool MinigameFrozen { get; private set; }
         // Verdadeiro depois de instalar o fusível ou cortar um cabo, enquanto a janela mostra o resultado.
         public bool MinigameResult { get; private set; }
+        // Cartão da primeira vez à vista (o tempo ainda não conta).
+        public bool MinigameIntro { get; private set; }
+        // Normal: os 10 s começam a contar ao primeiro movimento do rato ou passados MinigameClockDelay segundos.
+        public bool MinigameClockStarted { get; private set; }
+        public const float MinigameClockDelay = 2;
+
+        public const string FuseIntro = "Arrasta o fusível para o encaixe. Um fusível fraco demais queima e faz barulho.";
+        public const string CableIntro = "Cada cabo liga uma etiqueta de cima a uma ponta de baixo. Segue o cabo da câmara até à ponta e clica nela para a cortar. Se cortares outro cabo, as luzes apagam e o vigilante vem verificar.";
+
+        readonly HashSet<string> introsSeen = new HashSet<string>();
+        float clockWaitStart;
+        Vector3 lastMouse;
 
         public readonly HashSet<string> BurnedFuses = new HashSet<string>();
         public readonly HashSet<string> CutJunctions = new HashSet<string>();
@@ -98,6 +110,11 @@ namespace GolpeCalculado
             ActiveMinigame = kind;
             MinigameItem = item;
             MinigameResult = false;
+            // Cartão da primeira vez: uma vez por partida em cada tipo de caixa.
+            MinigameIntro = introsSeen.Add(kind == Minigame.Fuse ? "fuse" : "cable");
+            MinigameClockStarted = false;
+            clockWaitStart = Time.realtimeSinceStartup;
+            lastMouse = Input.mousePosition;
             player.controlled = false;
             player.MoveInput = Vector2.zero;
             player.RunInput = false;
@@ -105,9 +122,31 @@ namespace GolpeCalculado
             Cursor.visible = true;
             FreezeWorld(Level == Difficulty.Normal && PauseLeft(item) > 0);
             if (ui.minigame != null)
+            {
                 ui.minigame.Open(this, kind, item);
+                ui.minigame.ShowIntro(MinigameIntro ? (kind == Minigame.Fuse ? FuseIntro : CableIntro) : null);
+            }
             RefreshMinigameBar();
             return true;
+        }
+
+        // Clique no cartão da primeira vez: fecha-o e só então começa a espera pelo rato (ou 2 s).
+        public void DismissIntro()
+        {
+            if (!MinigameIntro)
+                return;
+            MinigameIntro = false;
+            clockWaitStart = Time.realtimeSinceStartup;
+            lastMouse = Input.mousePosition;
+            if (ui.minigame != null)
+                ui.minigame.HideIntro();
+        }
+
+        // O jogador mexeu o rato com a janela aberta (também usado pelos testes): no Normal, os 10 s começam a contar.
+        public void MinigamePointerMoved()
+        {
+            if (MinigameOpen && !MinigameIntro)
+                MinigameClockStarted = true;
         }
 
         // Fecha a janela (Esc, resultado mostrado, jogador visto ou apanhado, mudança de ecrã). Nunca penaliza.
@@ -122,6 +161,7 @@ namespace GolpeCalculado
             MinigameItem = null;
             MinigameResult = false;
             MinigameFrozen = false;
+            MinigameIntro = false;
             player.controlled = !InVan;
             if (Current == Page.Play)
             {
@@ -148,8 +188,16 @@ namespace GolpeCalculado
             bool frozen = false;
             if (Level == Difficulty.Normal)
             {
-                float left = Mathf.Max(0, PauseLeft(MinigameItem) - Time.unscaledDeltaTime);
-                pauseLeft[MinigameItem.id] = left;
+                // O cartão da primeira vez e a espera pelo rato (até 2 s) não gastam os 10 s.
+                float left = PauseLeft(MinigameItem);
+                if (!MinigameIntro && !MinigameClockStarted
+                    && (Input.mousePosition != lastMouse || Time.realtimeSinceStartup - clockWaitStart >= MinigameClockDelay))
+                    MinigameClockStarted = true;
+                if (MinigameClockStarted)
+                {
+                    left = Mathf.Max(0, left - Time.unscaledDeltaTime);
+                    pauseLeft[MinigameItem.id] = left;
+                }
                 frozen = left > 0;
             }
             if (frozen != MinigameFrozen || Time.timeScale != (frozen ? 0 : 1))
@@ -189,6 +237,11 @@ namespace GolpeCalculado
         void ResetMinigames(HeistSnapshot s)
         {
             CloseMinigame();
+            // Os cartões da primeira vez contam por partida: um novo jogo volta a mostrá-los, um checkpoint não.
+            if (s.checkpoint == 0)
+                introsSeen.Clear();
+            foreach (string type in s.introsSeen)
+                introsSeen.Add(type);
             pauseLeft.Clear();
             wrongCut.Clear();
             junctionFailure[0] = junctionFailure[1] = false;
@@ -293,7 +346,7 @@ namespace GolpeCalculado
         // Arrastar o fusível para o encaixe (ou chamada direta nos testes). Devolve falso se não havia nada para instalar.
         public bool InsertFuse()
         {
-            if (ActiveMinigame != Minigame.Fuse || MinigameResult)
+            if (ActiveMinigame != Minigame.Fuse || MinigameResult || MinigameIntro)
                 return false;
             string held = HeldFuse;
             if (held == null)
@@ -349,6 +402,8 @@ namespace GolpeCalculado
         // ---------- Cabo das câmaras ----------
 
         public static string CameraName(int circuit) => circuit == 0 ? "B" : "C";
+        // Nome da câmara para o título da janela e a mensagem do corte ("C (escritório)").
+        public static string CameraTitle(int circuit) => circuit == 0 ? "B" : "C (escritório)";
 
         public CableLayout Cables(HeistItem box) => (Level == Difficulty.Hard ? HardCables : NormalCables)[Mathf.Clamp(box.circuit, 0, 1)];
 
@@ -374,7 +429,7 @@ namespace GolpeCalculado
         // Clicar numa ponta de baixo corta o cabo que lá acaba (ou chamada direta nos testes).
         public bool CutCable(int end)
         {
-            if (ActiveMinigame != Minigame.Cable || MinigameResult)
+            if (ActiveMinigame != Minigame.Cable || MinigameResult || MinigameIntro)
                 return false;
             var box = MinigameItem;
             var layout = Cables(box);
@@ -388,7 +443,7 @@ namespace GolpeCalculado
             {
                 // Cabo certo: a câmara fica sem sinal e as luzes continuam acesas. Religar o quadro não a repara.
                 SetCameraCut(box, true);
-                SayWithNote("cameraCable", CameraCableNote, "Câmara " + name + " sem sinal");
+                SayWithNote("cameraCable", CameraCableNote, "Câmara " + CameraTitle(box.circuit) + " sem sinal");
             }
             else
             {

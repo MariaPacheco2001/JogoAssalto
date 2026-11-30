@@ -40,6 +40,9 @@ namespace GolpeCalculado
         {
             get
             {
+                // Caixas de junção: "E – Abrir caixa de junção (câmara do ...)".
+                if (kind == ItemKind.Junction)
+                    return "– " + label;
                 if (kind != ItemKind.Door)
                     return label;
                 return (opened ? "Fechar " : "Abrir ") + label;

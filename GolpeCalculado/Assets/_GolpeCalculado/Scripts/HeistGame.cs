@@ -47,6 +47,8 @@ namespace GolpeCalculado
         public string[] burnedFuses = new string[0];
         // Caixas de junção com o cabo da câmara cortado. Gravações antigas carregam com as câmaras inteiras.
         public string[] cutJunctions = new string[0];
+        // Tipos de caixa ("fuse", "cable") cujo cartão da primeira vez já apareceu nesta partida.
+        public string[] introsSeen = new string[0];
     }
 
     // Regras da missão: objetivos, inventário, pistas, circuitos, mala, carrinha e vitória.

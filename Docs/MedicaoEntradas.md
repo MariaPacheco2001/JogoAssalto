@@ -17,6 +17,22 @@ Ferramenta: `GolpeCalculado/Assets/_GolpeCalculado/Editor/MedicaoEntradas.cs` (m
 
 A porta de serviço elimina o ruído da entrada à custa de tempo e esperas; no interior o caminho é comum às duas entradas e a discrição depende do uso dos quadros, das distrações e da postura, que o jogador automático não usa.
 
+## Porta de serviço com o Vigilante 2 a 1,8 m/s em ronda no Normal (visão 12 m, perseguição 3,8 m/s) — 2026-11-30
+
+Só a porta de serviço (`-entrada servico`). O portão não foi medido de novo.
+
+| Entrada | Modo | Apanhar o fusivel | Instalar o fusivel | Ruido atraiu um vigilante | Visto (execucoes) | Visto antes de entrar | Visto pelo V1 / V2 (execucoes) | Esperas (total / tempo) |
+|---|---|---|---|---|---|---|---|---|
+| Porta de servico | direto | 46,5 s (46,5-46,5) a andar; 29,2 s (29,2-29,2) a correr | 64,0 s a andar; 40,3 s (40,3-40,3) a correr | 4/16 (7 vezes) | 16/16 (38 vezes) | 4/16 | 16 / 4 | 0 / 0 s |
+| Porta de servico | cauteloso | 50,6 s (46,5-64,1) | 68,6 s (64,0-81,6) | 0/16 (0 vezes) | 16/16 (35 vezes) | 3/16 | 16 / 3 | 23 / 73 s |
+
+Antes (ronda a 1,5 m/s) → agora (1,8 m/s), porta de serviço:
+
+| Modo | Apanhar | Instalar | Ruído atraiu | Visto | Visto antes de entrar | Visto por V1 / V2 | Esperas (n.º / tempo) |
+|---|---|---|---|---|---|---|---|
+| direto | 46,5 / 29,2 s → igual | 64,0 / 40,3 s → igual | 5/16 → 4/16 | 16/16 → 16/16 | 6/16 → 4/16 | 16/6 → 16/4 | – |
+| cauteloso | 53,9 → 50,6 s | 71,8 → 68,6 s | 0/16 → 0/16 | 16/16 → 16/16 | 4/16 → 3/16 | 16/4 → 16/3 | 39/126 s → 23/73 s |
+
 ## Resultados com o Vigilante 2 mais leve no Normal (ronda 1,5 m/s, visão 12 m, perseguição 3,8 m/s) — 2026-11-30
 
 | Entrada | Modo | Apanhar o fusivel | Instalar o fusivel | Ruido atraiu um vigilante | Visto (execucoes) | Visto antes de entrar | Visto pelo V1 / V2 (execucoes) | Esperas (total / tempo) |

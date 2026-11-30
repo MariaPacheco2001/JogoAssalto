@@ -23,7 +23,7 @@ namespace GolpeCalculado
         [Tooltip("Mapa do diário (US17) com todas as zonas reveladas desde o início (HeistGame.FullMapFromStart).")] public bool fullMap;
         [Tooltip("Segundos a ver o jogador até uma câmara avisar o vigilante (passa para HeistCamera.exposureToReport, em todas as câmaras).")] public float cameraReportTime;
         [Tooltip("Velocidade do vigilante a perseguir, em m/s (passa para HeistGuard.chaseSpeed). Nunca passa de HeistGame.MaxChaseSpeed.")] public float chaseSpeed;
-        [Tooltip("Vigilante 2 neste nível (no Fácil não entra em jogo). No Normal é mais leve que o vigilante 1; no Difícil é igual.")] public SecondGuardSettings secondGuard = new SecondGuardSettings();
+        [Tooltip("Vigilante 2 neste nível (no Fácil não entra em jogo). No Normal vê menos e persegue mais devagar que o vigilante 1; no Difícil é igual.")] public SecondGuardSettings secondGuard = new SecondGuardSettings();
     }
 
     // Nível de dificuldade da partida: escolha no briefing, aplicação ao vigilante e texto para a interface.
@@ -38,7 +38,7 @@ namespace GolpeCalculado
             new DifficultySettings { name = "Fácil", visionRange = 12, powerReactionDelay = 3, fullMap = true, cameraReportTime = 1.2f, chaseSpeed = 3.8f,
                 secondGuard = new SecondGuardSettings { patrolSpeed = 1.8f, visionRange = 12, chaseSpeed = 3.8f } },
             new DifficultySettings { name = "Normal", visionRange = 15, powerReactionDelay = 2, fullMap = false, cameraReportTime = .7f, chaseSpeed = 4.3f,
-                secondGuard = new SecondGuardSettings { patrolSpeed = 1.5f, visionRange = 12, chaseSpeed = 3.8f } },
+                secondGuard = new SecondGuardSettings { patrolSpeed = 1.8f, visionRange = 12, chaseSpeed = 3.8f } },
             new DifficultySettings { name = "Difícil", visionRange = 18, powerReactionDelay = 1, fullMap = false, cameraReportTime = .4f, chaseSpeed = 4.8f,
                 secondGuard = new SecondGuardSettings { patrolSpeed = 1.8f, visionRange = 18, chaseSpeed = 4.8f } },
         };

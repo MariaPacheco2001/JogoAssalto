@@ -19,7 +19,7 @@ using UnityEngine.AI;
 //              alcance de deteção do nível e virado para si ou para algum ponto do troço; depois faz o troço sem parar
 //              (16 momentos das rondas). Só usa o que um jogador veria: não sabe onde estão os vigilantes que não vê.
 //              Cada espera dura no máximo 60 s.
-// Uso: Unity.exe -batchmode -projectPath <cópia> -executeMethod MedicaoEntradas.Run -medicao <ficheiro.txt> -logFile <log>
+// Uso: Unity.exe -batchmode -projectPath <cópia> -executeMethod MedicaoEntradas.Run -medicao <ficheiro.txt> [-entrada portao|servico] -logFile <log>
 [InitializeOnLoad]
 public static class MedicaoEntradas
 {
@@ -80,7 +80,11 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
         g.TestMode = true; g.player.ExternalInput = true; g.van.ExternalInput = true;
         Time.captureDeltaTime = 1f / 50;
         var runs = new List<Run>();
-        foreach (var entrance in new[] { "portao", "servico" })
+        // -entrada portao | servico mede só uma das entradas (por omissão, as duas).
+        var argv = Environment.GetCommandLineArgs();
+        int only = Array.IndexOf(argv, "-entrada");
+        var entrances = only >= 0 && only + 1 < argv.Length ? new[] { argv[only + 1] } : new[] { "portao", "servico" };
+        foreach (var entrance in entrances)
         {
             var plan = new List<Run>();
             for (int phase = 0; phase < 8; phase++)
@@ -106,7 +110,7 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
         lines.Add("");
         lines.Add("| Entrada | Modo | Apanhar o fusivel | Instalar o fusivel | Ruido atraiu um vigilante | Visto (execucoes) | Visto antes de entrar | Visto pelo V1 / V2 (execucoes) | Esperas (total / tempo) |");
         lines.Add("|---|---|---|---|---|---|---|---|---|");
-        foreach (var entrance in new[] { "portao", "servico" })
+        foreach (var entrance in entrances)
             foreach (var mode in new[] { "direto", "cauteloso" })
             {
                 var some = runs.Where(r => r.entrance == entrance && r.mode == mode).ToList();

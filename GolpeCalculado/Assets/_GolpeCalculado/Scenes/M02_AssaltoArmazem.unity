@@ -30821,7 +30821,7 @@ MonoBehaviour:
     cameraReportTime: 0.7
     chaseSpeed: 4.3
     secondGuard:
-      patrolSpeed: 1.5
+      patrolSpeed: 1.8
       visionRange: 12
       chaseSpeed: 3.8
   - name: "Dif\xEDcil"

@@ -53,10 +53,10 @@ public sealed partial class IssueAuditProbe
             "Niveis: os dois vigilantes com os mesmos valores fora dos que mudam por nivel (angulo de visao, captura, investigacao, limite de viagem)");
         // Valores por nível: o vigilante 1 com os de sempre; o vigilante 2 mais leve no Normal e igual ao vigilante 1 no Difícil.
         var table = g.difficulties;
-        Check(table[1].secondGuard.patrolSpeed == 1.5f && table[1].secondGuard.visionRange == 12 && table[1].secondGuard.chaseSpeed == 3.8f
+        Check(table[1].secondGuard.patrolSpeed == firstPatrolSpeed && table[1].secondGuard.visionRange == 12 && table[1].secondGuard.chaseSpeed == 3.8f
             && table[2].secondGuard.patrolSpeed == firstPatrolSpeed && table[2].secondGuard.visionRange == table[2].visionRange && table[2].secondGuard.chaseSpeed == table[2].chaseSpeed
             && table[0].visionRange == 12 && table[1].visionRange == 15 && table[2].visionRange == 18 && table[1].chaseSpeed == 4.3f,
-            "Niveis: tabela do vigilante 2 no Inspector (Normal 1,5 m/s, 12 m, 3,8 m/s; Dificil igual ao vigilante 1) e vigilante 1 sem mudancas");
+            "Niveis: tabela do vigilante 2 no Inspector (Normal: ronda igual ao vigilante 1, 12 m, 3,8 m/s; Dificil igual ao vigilante 1) e vigilante 1 sem mudancas");
         Check(g.guard.Agent.avoidancePriority != second.Agent.avoidancePriority,
             "Niveis: prioridades de desvio diferentes (vigilante 1 " + g.guard.Agent.avoidancePriority + ", vigilante 2 " + second.Agent.avoidancePriority + ")");
         Check(g.guard.patrol.Length == FirstGuardRoute.Length && g.guard.patrol.Select(p => p.position).Zip(FirstGuardRoute, (a, b) => Vector3.Distance(a, b) < .01f).All(x => x),
@@ -181,7 +181,7 @@ public sealed partial class IssueAuditProbe
     {
         var scenarios = new (HeistGame.Difficulty level, float open, string name)[]
         {
-            (HeistGame.Difficulty.Normal, -1, "Normal, vigilante 1 (1,8 m/s) atras do vigilante 2 (1,5 m/s) no Corredor B"),
+            (HeistGame.Difficulty.Normal, -1, "Normal, vigilante 1 atras do vigilante 2 no Corredor B"),
             (HeistGame.Difficulty.Normal, 0, "Normal, entradas abertas desde o inicio"),
             (HeistGame.Difficulty.Normal, 40, "Normal, entradas abertas aos 40 s"),
             (HeistGame.Difficulty.Normal, 95, "Normal, entradas abertas aos 95 s"),
@@ -195,7 +195,7 @@ public sealed partial class IssueAuditProbe
             var a = g.guard; var b = g.secondGuard;
             if (s.open < 0)
             {
-                // O vigilante 2, mais lento, parte 4 m à frente do vigilante 1, no mesmo sentido (para o cais): o vigilante 1 tem de esperar.
+                // O vigilante 2 parte 4 m à frente do vigilante 1, no mesmo sentido (para o cais): o vigilante 1 tem de esperar.
                 Item("loadingDoor").SetOpen(true, false); Item("serviceDoor").SetOpen(true, false);
                 b.ResetGuard(new Vector3(24, .06f, 30));
             }

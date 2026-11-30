@@ -30810,18 +30810,30 @@ MonoBehaviour:
     fullMap: 1
     cameraReportTime: 1.2
     chaseSpeed: 3.8
+    secondGuard:
+      patrolSpeed: 1.8
+      visionRange: 12
+      chaseSpeed: 3.8
   - name: Normal
     visionRange: 15
     powerReactionDelay: 2
     fullMap: 0
     cameraReportTime: 0.7
     chaseSpeed: 4.3
+    secondGuard:
+      patrolSpeed: 1.5
+      visionRange: 12
+      chaseSpeed: 3.8
   - name: "Dif\xEDcil"
     visionRange: 18
     powerReactionDelay: 1
     fullMap: 0
     cameraReportTime: 0.4
     chaseSpeed: 4.8
+    secondGuard:
+      patrolSpeed: 1.8
+      visionRange: 18
+      chaseSpeed: 4.8
   player: {fileID: 1283404636}
   van: {fileID: 483375696}
   guard: {fileID: 1777836210}

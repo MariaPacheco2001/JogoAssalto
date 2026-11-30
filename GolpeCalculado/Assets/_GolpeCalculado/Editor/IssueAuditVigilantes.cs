@@ -40,6 +40,7 @@ public sealed partial class IssueAuditProbe
     IEnumerator Levels()
     {
         var second = g.secondGuard;
+        float firstPatrolSpeed = g.guard.patrolSpeed;
         Check(System.Type.GetType("GolpeCalculado.DifficultyVisual, Assembly-CSharp") == null && !g.guard.transform.Cast<Transform>().Any(c => c.name == "Tronco"),
             "Niveis: ja nao ha aspeto por nivel (DifficultyVisual) nem o vigilante de pecas simples");
         Check(second.name == "Vigilante 2" && second.game == g && GuardLooks(g.guard) == GuardLooks(second) && !GuardLooks(second).StartsWith("sem")
@@ -47,9 +48,15 @@ public sealed partial class IssueAuditProbe
             "Niveis: os dois vigilantes com o mesmo modelo animado e o controller Vigilante (" + GuardLooks(g.guard) + ")");
         Check(g.guard.indicator != null && second.indicator != null && g.guard.indicator.transform.IsChildOf(g.guard.transform) && second.indicator.transform.IsChildOf(second.transform),
             "Niveis: cada vigilante tem o seu indicador de estado");
-        Check(second.visionAngle == g.guard.visionAngle && second.patrolSpeed == g.guard.patrolSpeed && second.catchDistance == g.guard.catchDistance
+        Check(second.visionAngle == g.guard.visionAngle && second.catchDistance == g.guard.catchDistance
             && second.investigateSpeed == g.guard.investigateSpeed && second.powerTravelLimit == g.guard.powerTravelLimit,
-            "Niveis: os dois vigilantes com os mesmos valores");
+            "Niveis: os dois vigilantes com os mesmos valores fora dos que mudam por nivel (angulo de visao, captura, investigacao, limite de viagem)");
+        // Valores por nível: o vigilante 1 com os de sempre; o vigilante 2 mais leve no Normal e igual ao vigilante 1 no Difícil.
+        var table = g.difficulties;
+        Check(table[1].secondGuard.patrolSpeed == 1.5f && table[1].secondGuard.visionRange == 12 && table[1].secondGuard.chaseSpeed == 3.8f
+            && table[2].secondGuard.patrolSpeed == firstPatrolSpeed && table[2].secondGuard.visionRange == table[2].visionRange && table[2].secondGuard.chaseSpeed == table[2].chaseSpeed
+            && table[0].visionRange == 12 && table[1].visionRange == 15 && table[2].visionRange == 18 && table[1].chaseSpeed == 4.3f,
+            "Niveis: tabela do vigilante 2 no Inspector (Normal 1,5 m/s, 12 m, 3,8 m/s; Dificil igual ao vigilante 1) e vigilante 1 sem mudancas");
         Check(g.guard.Agent.avoidancePriority != second.Agent.avoidancePriority,
             "Niveis: prioridades de desvio diferentes (vigilante 1 " + g.guard.Agent.avoidancePriority + ", vigilante 2 " + second.Agent.avoidancePriority + ")");
         Check(g.guard.patrol.Length == FirstGuardRoute.Length && g.guard.patrol.Select(p => p.position).Zip(FirstGuardRoute, (a, b) => Vector3.Distance(a, b) < .01f).All(x => x),
@@ -78,11 +85,15 @@ public sealed partial class IssueAuditProbe
             if (looks1 == null) { looks1 = GuardLooks(g.guard); van = VanLooks(); }
             Check(GuardLooks(g.guard) == looks1 && (easy || GuardLooks(second) == looks1) && VanIsNew() && VanLooks() == van,
                 "Niveis " + name + ": mesmo modelo de vigilante e mesma carrinha nova que nos outros niveis");
+            var lvl = g.difficulties[level];
+            Check(g.guard.visionRange == lvl.visionRange && g.guard.chaseSpeed == lvl.chaseSpeed && g.guard.powerReactionDelay == lvl.powerReactionDelay && g.guard.patrolSpeed == firstPatrolSpeed,
+                "Niveis " + name + ": vigilante 1 com " + lvl.visionRange + " m, perseguicao " + lvl.chaseSpeed + " m/s e ronda " + firstPatrolSpeed + " m/s");
             if (!easy)
-                Check(second.patrol == (hard ? g.secondGuardHardPatrol : g.secondGuardNormalPatrol) && second.visionRange == g.guard.visionRange
-                    && second.powerReactionDelay == g.guard.powerReactionDelay && second.chaseSpeed == g.guard.chaseSpeed && second.State == HeistGuard.Mode.Patrol
+                Check(second.patrol == (hard ? g.secondGuardHardPatrol : g.secondGuardNormalPatrol) && second.visionRange == lvl.secondGuard.visionRange
+                    && second.patrolSpeed == lvl.secondGuard.patrolSpeed && second.chaseSpeed == lvl.secondGuard.chaseSpeed
+                    && second.powerReactionDelay == lvl.powerReactionDelay && second.State == HeistGuard.Mode.Patrol
                     && Vector3.Distance(second.transform.position, g.secondGuardResetPosition) < .2f && !second.SeesPlayer(),
-                    "Niveis " + name + ": vigilante 2 com a ronda do nivel, os valores do nivel e no inicio da ronda sem ver o jogador");
+                    "Niveis " + name + ": vigilante 2 com a ronda do nivel, ronda a " + second.patrolSpeed + " m/s, visao " + second.visionRange + " m, perseguicao " + second.chaseSpeed + " m/s, no inicio da ronda e sem ver o jogador");
         }
 
         // Animações ligadas à velocidade real do agente: parado, a andar (ronda) e a correr (perseguição).
@@ -170,6 +181,7 @@ public sealed partial class IssueAuditProbe
     {
         var scenarios = new (HeistGame.Difficulty level, float open, string name)[]
         {
+            (HeistGame.Difficulty.Normal, -1, "Normal, vigilante 1 (1,8 m/s) atras do vigilante 2 (1,5 m/s) no Corredor B"),
             (HeistGame.Difficulty.Normal, 0, "Normal, entradas abertas desde o inicio"),
             (HeistGame.Difficulty.Normal, 40, "Normal, entradas abertas aos 40 s"),
             (HeistGame.Difficulty.Normal, 95, "Normal, entradas abertas aos 95 s"),
@@ -181,6 +193,12 @@ public sealed partial class IssueAuditProbe
         {
             NewGame(s.level); yield return null;
             var a = g.guard; var b = g.secondGuard;
+            if (s.open < 0)
+            {
+                // O vigilante 2, mais lento, parte 4 m à frente do vigilante 1, no mesmo sentido (para o cais): o vigilante 1 tem de esperar.
+                Item("loadingDoor").SetOpen(true, false); Item("serviceDoor").SetOpen(true, false);
+                b.ResetGuard(new Vector3(24, .06f, 30));
+            }
             g.van.SetOccupied(true); // jogador escondido na carrinha: ninguém o vê nem ouve
             a.enabled = b.enabled = true;
             float start = Time.time, run = 0, longest = 0, closest = float.MaxValue, near = 0, walkedA = 0, walkedB = 0, runStart = 0, longestAt = 0;
@@ -190,7 +208,7 @@ public sealed partial class IssueAuditProbe
             Time.timeScale = 4;
             while (Time.time - start < duration)
             {
-                if (!opened && Time.time - start >= s.open)
+                if (!opened && Time.time - start >= Mathf.Max(0, s.open))
                 {
                     opened = true;
                     Item("loadingDoor").SetOpen(true, false); Item("serviceDoor").SetOpen(true, false);

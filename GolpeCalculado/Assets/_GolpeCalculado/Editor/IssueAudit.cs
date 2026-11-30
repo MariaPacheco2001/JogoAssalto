@@ -147,10 +147,11 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
 
                 // Fora do Corredor B (no cais, logo a sul): alcance normal do nivel, mesmo agachado e sem luz.
                 Vector3 eye = new Vector3(24, .06f, 30);
-                Vector3 inside = new Vector3(24, .1f, 30 - (settings.visionRange - .5f)), beyond = new Vector3(24, .1f, 30 - (settings.visionRange + 1));
+                float range = watcher.visionRange; // o vigilante 2 do Normal ve menos (12 m)
+                Vector3 inside = new Vector3(24, .1f, 30 - (range - .5f)), beyond = new Vector3(24, .1f, 30 - (range + 1));
                 bool insideSeen = Sees(watcher, eye, inside, true), beyondSeen = Sees(watcher, eye, beyond, true);
                 Check(!g.InMapZone(HeistGuard.DarkCorridorZone, inside) && !g.InMapZone(HeistGuard.DarkCorridorZone, beyond) && insideSeen && !beyondSeen,
-                    "Agachar no escuro " + settings.name + who + ": fora do Corredor B, agachado e com o quadro B desligado, visto ate " + settings.visionRange + " m");
+                    "Agachar no escuro " + settings.name + who + ": fora do Corredor B, agachado e com o quadro B desligado, visto ate " + range + " m");
 
                 SetCrouch(g.player, false); g.Circuits[0] = true; g.ApplyCircuits();
                 watcher.ResetGuard(watcherPosition); watcher.transform.rotation = watcherRotation; watcher.enabled = watcherWasEnabled;

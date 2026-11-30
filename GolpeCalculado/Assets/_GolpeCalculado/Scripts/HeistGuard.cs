@@ -57,7 +57,7 @@ namespace GolpeCalculado
         ObstacleAvoidanceType avoidance;
 
         [Header("Dois vigilantes em ronda")]
-        [Tooltip("Abaixo desta distância ao outro vigilante (os dois em ronda e a andar no mesmo sentido), o que vai atrás para e deixa o outro afastar-se.")]
+        [Tooltip("Distância mínima entre os dois vigilantes em ronda. A andar no mesmo sentido, quem vai atrás para a 1 m desta distância e só volta a andar com 2 m de folga.")]
         public float giveWayDistance = 4;
         [Tooltip("Segundos juntos antes de parar e tempo máximo parado à espera.")] public float giveWayAfter = 1, giveWayFor = 4;
 
@@ -333,8 +333,8 @@ namespace GolpeCalculado
                 indicator.material.color = State == Mode.Chase ? Color.red : State == Mode.Patrol ? new Color(.2f, .4f, .5f) : Color.yellow;
         }
 
-        // Os dois em ronda, a andar no mesmo sentido e a menos de giveWayDistance há mais de giveWayAfter segundos: o que vai atrás
-        // para até o da frente estar 1 m mais longe, no máximo giveWayFor segundos. Quando se cruzam em sentidos opostos não param:
+        // Os dois em ronda, a andar no mesmo sentido e a menos de giveWayDistance + 1 m há mais de giveWayAfter segundos: o que vai atrás
+        // para até o da frente estar 2 m mais longe que giveWayDistance, no máximo giveWayFor segundos. Quando se cruzam em sentidos opostos não param:
         // afastam-se sozinhos (as prioridades de desvio diferentes do NavMeshAgent evitam que se bloqueiem nas portas).
         void UpdateGiveWay()
         {
@@ -348,13 +348,15 @@ namespace GolpeCalculado
                 // O outro anda à frente, no mesmo sentido: quem vai atrás espera.
                 bool sameWay = theirs.sqrMagnitude > .25f && (mine.sqrMagnitude < .25f || Vector3.Dot(mine.normalized, theirs.normalized) > .3f)
                     && Vector3.Dot(theirs, delta) > 0;
-                closeFor = distance < giveWayDistance && sameWay ? closeFor + Time.deltaTime : 0;
+                // Começa a contar 1 m antes da distância mínima e só volta a andar com 2 m de folga: assim quem vai atrás
+                // (mesmo sendo mais rápido) não chega a ficar a menos de giveWayDistance do outro.
+                closeFor = distance < giveWayDistance + 1 && sameWay ? closeFor + Time.deltaTime : 0;
                 // A cruzar-se de frente num corredor: o de prioridade de desvio menos importante não abranda a desviar-se
                 // do outro (passa rente), para não ficarem juntos mais do que o tempo de se cruzarem.
                 crossing = distance < giveWayDistance && theirs.sqrMagnitude > .25f && mine.sqrMagnitude > .25f
                     && Vector3.Dot(mine.normalized, theirs.normalized) < -.3f && Agent.avoidancePriority > other.Agent.avoidancePriority;
                 if (Time.time < givingWayUntil)
-                    wait = distance < giveWayDistance + 1;
+                    wait = distance < giveWayDistance + 2;
                 else if (closeFor > giveWayAfter)
                 {
                     givingWayUntil = Time.time + giveWayFor;

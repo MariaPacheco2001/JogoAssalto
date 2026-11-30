@@ -140,9 +140,8 @@ public sealed partial class IssueAuditProbe
             }
             for (int i = 0; i < sweeps.Length; i++) Cameras()[i].sweepSpeed = sweeps[i];
 
-            // ---------- Visão: a 13,5 m só o Normal e o Difícil veem; a 16,5 m só o Difícil ----------
+            // ---------- Visão: vê quem tem alcance (Fácil 12 m; Normal 15 m e vigilante 2 com 12 m; Difícil 18 m) ----------
             float[] distances = { 13.5f, 16.5f };
-            bool[] expectedSeen = { level >= 1, level >= 2 };
             foreach (var main in guards)
             {
                 for (int d = 0; d < 2; d++)
@@ -160,7 +159,7 @@ public sealed partial class IssueAuditProbe
                         main.enabled = false;
                         runs.Add(Reacted(result));
                     }
-                    int n = main.Number; bool seen = expectedSeen[d];
+                    int n = main.Number; bool seen = distances[d] < main.visionRange;
                     Predictable(lv + " visao do " + Who(n) + " a " + distances[d] + " m", runs,
                         f => seen ? f.Length == (hard ? 2 : 1) && f.Any(x => x.guard == n && x.time < .2f) : f.Length == 0,
                         seen ? "visto logo" + (hard ? " e o outro vigilante avisado por radio" : "") : "nao visto");

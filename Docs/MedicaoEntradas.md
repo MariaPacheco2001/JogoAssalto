@@ -1,0 +1,105 @@
+# Medição das duas entradas (GDD)
+
+Ferramenta: `GolpeCalculado/Assets/_GolpeCalculado/Editor/MedicaoEntradas.cs` (menu **Golpe Calculado › Medir as duas entradas (Normal)**, ou em batch com `-executeMethod MedicaoEntradas.Run -medicao <ficheiro.txt>`).
+
+## Método
+
+- Nível Normal, com os dois vigilantes. Um jogador automático faz o caminho até **apanhar** e até **instalar** o fusível.
+  - Portão de cargas: pé-de-cabra → portão → fusível → chave do escritório → porta do escritório → tomada.
+  - Porta de serviço: pé-de-cabra → chave de serviço → porta de serviço → chave do escritório → fusível → porta do escritório → tomada.
+- 16 execuções por entrada e modo, com partidas desfasadas ao longo de uma volta das rondas (96 s).
+  - **Direto:** anda sem esperar (8 momentos × andar e correr).
+  - **Cauteloso:** a andar (16 momentos). No início de cada troço espera enquanto **vê** um vigilante (linha de vista até ele) ao alcance de deteção do nível e virado para si ou para o troço; depois faz o troço sem parar. Só usa o que um jogador veria. Cada espera dura no máximo 60 s.
+- "Visto antes de entrar" conta só o caminho no pátio até abrir o portão ou a porta de serviço.
+- O jogador automático não se esconde nem foge quando é visto (modo de teste, sem captura).
+
+## Nota para o GDD
+
+A porta de serviço elimina o ruído da entrada à custa de tempo e esperas; no interior o caminho é comum às duas entradas e a discrição depende do uso dos quadros, das distrações e da postura, que o jogador automático não usa.
+
+## Resultados com o Vigilante 2 mais leve no Normal (ronda 1,5 m/s, visão 12 m, perseguição 3,8 m/s) — 2026-11-30
+
+| Entrada | Modo | Apanhar o fusivel | Instalar o fusivel | Ruido atraiu um vigilante | Visto (execucoes) | Visto antes de entrar | Visto pelo V1 / V2 (execucoes) | Esperas (total / tempo) |
+|---|---|---|---|---|---|---|---|---|
+| Portao de cargas | direto | 22,6 s (22,6-22,6) a andar; 14,4 s (14,4-14,4) a correr | 55,1 s (55,1-55,1) a andar; 34,8 s (34,8-34,8) a correr | 10/16 (13 vezes) | 16/16 (27 vezes) | 0/16 | 16 / 3 | 0 / 0 s |
+| Portao de cargas | cauteloso | 22,8 s (22,6-24,5) | 55,8 s (55,1-60,0) | 10/16 (13 vezes) | 16/16 (27 vezes) | 0/16 | 16 / 4 | 8 / 11 s |
+| Porta de servico | direto | 46,5 s (46,5-46,5) a andar; 29,2 s (29,2-29,2) a correr | 64,0 s (64,0-64,0) a andar; 40,3 s (40,3-40,3) a correr | 5/16 (7 vezes) | 16/16 (40 vezes) | 6/16 | 16 / 6 | 0 / 0 s |
+| Porta de servico | cauteloso | 53,9 s (46,5-75,9) | 71,8 s (64,0-93,3) | 0/16 (0 vezes) | 16/16 (47 vezes) | 4/16 | 16 / 4 | 39 / 126 s |
+
+## Resultados anteriores (Vigilante 2 com os valores do Vigilante 1) — 2026-11-29
+
+| Entrada | Modo | Apanhar o fusivel | Instalar o fusivel | Ruido atraiu um vigilante | Visto (execucoes) | Visto antes de entrar | Visto pelo V1 / V2 (execucoes) | Esperas (total / tempo) |
+|---|---|---|---|---|---|---|---|---|
+| Portao de cargas | direto | 22,6 s (22,6-22,6) a andar; 14,4 s (14,4-14,4) a correr | 55,1 s (55,1-55,1) a andar; 34,8 s (34,8-34,8) a correr | 10/16 (12 vezes) | 16/16 (28 vezes) | 0/16 | 16 / 4 | 0 / 0 s |
+| Portao de cargas | cauteloso | 23,1 s (22,6-27,9) | 55,5 s (55,1-60,4) | 10/16 (11 vezes) | 16/16 (24 vezes) | 0/16 | 16 / 3 | 5 / 7 s |
+| Porta de servico | direto | 46,5 s a andar; 29,2 s (29,2-29,2) a correr | 64,0 s a andar; 40,3 s (40,3-40,3) a correr | 4/16 (5 vezes) | 16/16 (38 vezes) | 4/16 | 16 / 4 | 0 / 0 s |
+| Porta de servico | cauteloso | 51,3 s (46,5-63,9) | 68,9 s (64,0-81,3) | 0/16 (0 vezes) | 16/16 (40 vezes) | 3/16 | 16 / 3 | 22 / 79 s |
+
+## Execuções (medição de 2026-11-30)
+
+```
+Portao de cargas direto fase 0 a andar: apanhar 22,6 s, instalar 55,1 s, ruido 2, visto V1 1 V2 1, esperas 0 (0,0 s) · visto em V1@11;7 V2@30;14
+Portao de cargas direto fase 0 a correr: apanhar 14,4 s, instalar 34,8 s, ruido 1, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@12;8
+Portao de cargas direto fase 1 a andar: apanhar 22,6 s, instalar 55,1 s, ruido 1, visto V1 1 V2 1, esperas 0 (0,0 s) · visto em V2@10;7 V1@30;10
+Portao de cargas direto fase 1 a correr: apanhar 14,4 s, instalar 34,8 s, ruido 2, visto V1 3 V2 3, esperas 0 (0,0 s) · visto em V2@11;7 V1@16;9 V2@40;10 V1@30;13 V1@18;53 V2@22;48
+Portao de cargas direto fase 2 a andar: apanhar 22,6 s, instalar 55,1 s, ruido 2, visto V1 3 V2 0, esperas 0 (0,0 s) · visto em V1@15;9 V1@37;10 V1@21;49
+Portao de cargas direto fase 2 a correr: apanhar 14,4 s, instalar 34,8 s, ruido 1, visto V1 2 V2 0, esperas 0 (0,0 s) · visto em V1@22;9 V1@31;11
+Portao de cargas direto fase 3 a andar: apanhar 22,6 s, instalar 55,1 s, ruido 1, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@15;9
+Portao de cargas direto fase 3 a correr: apanhar 14,4 s, instalar 34,8 s, ruido 1, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@12;8
+Portao de cargas direto fase 4 a andar: apanhar 22,6 s, instalar 55,1 s, ruido 0, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@32;11
+Portao de cargas direto fase 4 a correr: apanhar 14,4 s, instalar 34,8 s, ruido 0, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@24;22
+Portao de cargas direto fase 5 a andar: apanhar 22,6 s, instalar 55,1 s, ruido 0, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@23;9
+Portao de cargas direto fase 5 a correr: apanhar 14,4 s, instalar 34,8 s, ruido 0, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@32;11
+Portao de cargas direto fase 6 a andar: apanhar 22,6 s, instalar 55,1 s, ruido 1, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@13;9
+Portao de cargas direto fase 6 a correr: apanhar 14,4 s, instalar 34,8 s, ruido 1, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@11;7
+Portao de cargas direto fase 7 a andar: apanhar 22,6 s, instalar 55,1 s, ruido 0, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@27;10
+Portao de cargas direto fase 7 a correr: apanhar 14,4 s, instalar 34,8 s, ruido 0, visto V1 2 V2 0, esperas 0 (0,0 s) · visto em V1@41;10 V1@46;10
+Portao de cargas cauteloso fase 0: apanhar 22,6 s, instalar 58,0 s, ruido 2, visto V1 1 V2 2, esperas 1 (2,9 s) · visto em V1@11;7 V2@32;11 V2@26;19
+Portao de cargas cauteloso fase 1: apanhar 23,4 s, instalar 60,0 s, ruido 2, visto V1 2 V2 1, esperas 3 (5,0 s) · visto em V2@10;7 V1@11;8 V1@30;14
+Portao de cargas cauteloso fase 2: apanhar 24,5 s, instalar 56,9 s, ruido 1, visto V1 1 V2 1, esperas 1 (1,9 s) · visto em V2@10;7 V1@28;10
+Portao de cargas cauteloso fase 3: apanhar 23,1 s, instalar 55,5 s, ruido 1, visto V1 1 V2 1, esperas 1 (0,5 s) · visto em V2@10;7 V1@22;9
+Portao de cargas cauteloso fase 4: apanhar 22,6 s, instalar 55,1 s, ruido 2, visto V1 3 V2 0, esperas 0 (0,0 s) · visto em V1@15;9 V1@37;10 V1@21;49
+Portao de cargas cauteloso fase 5: apanhar 22,6 s, instalar 55,1 s, ruido 1, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@14;9
+Portao de cargas cauteloso fase 6: apanhar 22,6 s, instalar 55,1 s, ruido 1, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@15;9
+Portao de cargas cauteloso fase 7: apanhar 22,6 s, instalar 55,1 s, ruido 0, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@26;19
+Portao de cargas cauteloso fase 8: apanhar 22,6 s, instalar 55,1 s, ruido 0, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@32;11
+Portao de cargas cauteloso fase 9: apanhar 22,6 s, instalar 55,2 s, ruido 0, visto V1 2 V2 0, esperas 1 (0,1 s) · visto em V1@32;11 V1@26;19
+Portao de cargas cauteloso fase 10: apanhar 22,6 s, instalar 55,1 s, ruido 0, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@23;9
+Portao de cargas cauteloso fase 11: apanhar 22,6 s, instalar 55,1 s, ruido 1, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@12;8
+Portao de cargas cauteloso fase 12: apanhar 23,4 s, instalar 55,9 s, ruido 1, visto V1 1 V2 0, esperas 1 (0,8 s) · visto em V1@11;8
+Portao de cargas cauteloso fase 13: apanhar 22,6 s, instalar 55,1 s, ruido 1, visto V1 2 V2 0, esperas 0 (0,0 s) · visto em V1@15;9 V1@37;10
+Portao de cargas cauteloso fase 14: apanhar 22,6 s, instalar 55,1 s, ruido 0, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@27;10
+Portao de cargas cauteloso fase 15: apanhar 22,6 s, instalar 55,1 s, ruido 0, visto V1 2 V2 0, esperas 0 (0,0 s) · visto em V1@20;9 V1@41;10
+Porta de servico direto fase 0 a andar: apanhar 46,5 s, instalar 64,0 s, ruido 0, visto V1 2 V2 1, esperas 0 (0,0 s) · visto em V2@7;19 V1@26;20 V1@43;10
+Porta de servico direto fase 0 a correr: apanhar 29,2 s, instalar 40,3 s, ruido 0, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@39;10
+Porta de servico direto fase 1 a andar: apanhar 46,5 s, instalar 64,0 s, ruido 0, visto V1 2 V2 1, esperas 0 (0,0 s) · visto em V2@7;18 V1@21;38 V1@43;10
+Porta de servico direto fase 1 a correr: apanhar 29,2 s, instalar 40,3 s, ruido 1, visto V1 3 V2 1, esperas 0 (0,0 s) · visto em V2@7;10 V1@27;18 V1@31;12 V1@30;25
+Porta de servico direto fase 2 a andar: apanhar 46,5 s, instalar 64,0 s, ruido 0, visto V1 2 V2 2, esperas 0 (0,0 s) · visto em V2@8;44 V2@11;51 V1@17;51 V1@43;10
+Porta de servico direto fase 2 a correr: apanhar 29,2 s, instalar 40,3 s, ruido 1, visto V1 4 V2 2, esperas 0 (0,0 s) · visto em V2@7;24 V1@21;38 V1@25;21 V1@33;11 V2@28;23 V1@31;27
+Porta de servico direto fase 3 a andar: apanhar 46,5 s, instalar 64,0 s, ruido 0, visto V1 2 V2 0, esperas 0 (0,0 s) · visto em V1@22;31 V1@43;10
+Porta de servico direto fase 3 a correr: apanhar 29,2 s, instalar 40,3 s, ruido 2, visto V1 3 V2 1, esperas 0 (0,0 s) · visto em V2@9;48 V1@17;52 V1@30;13 V1@40;10
+Porta de servico direto fase 4 a andar: apanhar 46,5 s, instalar 64,0 s, ruido 0, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@41;10
+Porta de servico direto fase 4 a correr: apanhar 29,2 s, instalar 40,3 s, ruido 1, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@21;40
+Porta de servico direto fase 5 a andar: apanhar 46,5 s, instalar 64,0 s, ruido 0, visto V1 2 V2 0, esperas 0 (0,0 s) · visto em V1@32;11 V1@44;10
+Porta de servico direto fase 5 a correr: apanhar 29,2 s, instalar 40,3 s, ruido 2, visto V1 3 V2 0, esperas 0 (0,0 s) · visto em V1@29;16 V1@30;14 V1@30;25
+Porta de servico direto fase 6 a andar: apanhar 46,5 s, instalar 64,0 s, ruido 0, visto V1 2 V2 0, esperas 0 (0,0 s) · visto em V1@23;25 V1@26;19
+Porta de servico direto fase 6 a correr: apanhar 29,2 s, instalar 40,3 s, ruido 0, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@32;11
+Porta de servico direto fase 7 a andar: apanhar 46,5 s, instalar 64,0 s, ruido 0, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@21;41
+Porta de servico direto fase 7 a correr: apanhar 29,2 s, instalar 40,3 s, ruido 0, visto V1 2 V2 0, esperas 0 (0,0 s) · visto em V1@23;25 V1@28;17
+Porta de servico cauteloso fase 0: apanhar 48,7 s, instalar 74,3 s, ruido 0, visto V1 1 V2 3, esperas 4 (10,4 s) · visto em V2@7;19 V2@12;50 V1@23;25 V2@28;17
+Porta de servico cauteloso fase 1: apanhar 60,4 s, instalar 77,9 s, ruido 0, visto V1 5 V2 1, esperas 4 (13,9 s) · visto em V2@7;23 V1@19;46 V1@22;32 V1@40;10 V1@29;16 V1@29;24
+Porta de servico cauteloso fase 2: apanhar 54,4 s, instalar 71,9 s, ruido 0, visto V1 5 V2 1, esperas 4 (7,9 s) · visto em V2@7;23 V1@19;46 V1@22;32 V1@40;10 V1@29;16 V1@29;24
+Porta de servico cauteloso fase 3: apanhar 48,2 s, instalar 65,7 s, ruido 0, visto V1 3 V2 1, esperas 2 (1,7 s) · visto em V2@8;33 V1@19;46 V1@22;31 V1@44;10
+Porta de servico cauteloso fase 4: apanhar 75,9 s, instalar 93,3 s, ruido 0, visto V1 4 V2 0, esperas 7 (29,3 s) · visto em V1@37;10 V1@39;10 V1@29;16 V1@31;27
+Porta de servico cauteloso fase 5: apanhar 69,9 s, instalar 87,3 s, ruido 0, visto V1 1 V2 0, esperas 7 (23,3 s) · visto em V1@37;10
+Porta de servico cauteloso fase 6: apanhar 63,9 s, instalar 81,3 s, ruido 0, visto V1 1 V2 0, esperas 4 (17,4 s) · visto em V1@37;10
+Porta de servico cauteloso fase 7: apanhar 57,9 s, instalar 75,3 s, ruido 0, visto V1 1 V2 0, esperas 4 (11,4 s) · visto em V1@37;10
+Porta de servico cauteloso fase 8: apanhar 51,9 s, instalar 69,3 s, ruido 0, visto V1 4 V2 0, esperas 1 (5,3 s) · visto em V1@37;10 V1@39;10 V1@29;16 V1@31;27
+Porta de servico cauteloso fase 9: apanhar 46,5 s, instalar 64,0 s, ruido 0, visto V1 4 V2 0, esperas 0 (0,0 s) · visto em V1@35;11 V1@39;10 V1@29;16 V1@31;27
+Porta de servico cauteloso fase 10: apanhar 46,5 s, instalar 64,0 s, ruido 0, visto V1 2 V2 0, esperas 0 (0,0 s) · visto em V1@31;11 V1@43;10
+Porta de servico cauteloso fase 11: apanhar 46,8 s, instalar 64,3 s, ruido 0, visto V1 1 V2 0, esperas 1 (0,3 s) · visto em V1@28;17
+Porta de servico cauteloso fase 12: apanhar 46,5 s, instalar 64,0 s, ruido 0, visto V1 2 V2 0, esperas 0 (0,0 s) · visto em V1@23;24 V1@29;15
+Porta de servico cauteloso fase 13: apanhar 46,5 s, instalar 64,0 s, ruido 0, visto V1 4 V2 0, esperas 0 (0,0 s) · visto em V1@22;34 V1@40;10 V1@29;16 V1@31;27
+Porta de servico cauteloso fase 14: apanhar 51,3 s, instalar 68,7 s, ruido 0, visto V1 2 V2 0, esperas 1 (4,8 s) · visto em V1@19;46 V1@22;31
+Porta de servico cauteloso fase 15: apanhar 46,5 s, instalar 64,0 s, ruido 0, visto V1 1 V2 0, esperas 0 (0,0 s) · visto em V1@18;48
+```

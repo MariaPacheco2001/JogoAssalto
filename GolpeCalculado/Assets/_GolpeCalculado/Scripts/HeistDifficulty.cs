@@ -5,6 +5,15 @@ namespace GolpeCalculado
 {
     // Valores de um nível de dificuldade (US18). As regras do jogo são iguais nos três níveis:
     // só mudam estes números, que o HeistGame aplica ao vigilante e às câmaras ao começar ou carregar uma partida.
+    // Valores próprios do vigilante 2 num nível (o resto vem do nível, igual ao vigilante 1).
+    [Serializable]
+    public class SecondGuardSettings
+    {
+        [Tooltip("Velocidade de ronda do vigilante 2, em m/s (passa para HeistGuard.patrolSpeed).")] public float patrolSpeed = 1.8f;
+        [Tooltip("Alcance de visão do vigilante 2, em metros (passa para HeistGuard.visionRange).")] public float visionRange = 15;
+        [Tooltip("Velocidade de perseguição do vigilante 2, em m/s. Nunca passa de HeistGame.MaxChaseSpeed.")] public float chaseSpeed = 4.3f;
+    }
+
     [Serializable]
     public class DifficultySettings
     {
@@ -14,6 +23,7 @@ namespace GolpeCalculado
         [Tooltip("Mapa do diário (US17) com todas as zonas reveladas desde o início (HeistGame.FullMapFromStart).")] public bool fullMap;
         [Tooltip("Segundos a ver o jogador até uma câmara avisar o vigilante (passa para HeistCamera.exposureToReport, em todas as câmaras).")] public float cameraReportTime;
         [Tooltip("Velocidade do vigilante a perseguir, em m/s (passa para HeistGuard.chaseSpeed). Nunca passa de HeistGame.MaxChaseSpeed.")] public float chaseSpeed;
+        [Tooltip("Vigilante 2 neste nível (no Fácil não entra em jogo). No Normal é mais leve que o vigilante 1; no Difícil é igual.")] public SecondGuardSettings secondGuard = new SecondGuardSettings();
     }
 
     // Nível de dificuldade da partida: escolha no briefing, aplicação ao vigilante e texto para a interface.
@@ -25,9 +35,12 @@ namespace GolpeCalculado
         [Tooltip("Valores de cada nível, por esta ordem: Fácil, Normal, Difícil. O Normal é o jogo de referência.")]
         public DifficultySettings[] difficulties =
         {
-            new DifficultySettings { name = "Fácil", visionRange = 12, powerReactionDelay = 3, fullMap = true, cameraReportTime = 1.2f, chaseSpeed = 3.8f },
-            new DifficultySettings { name = "Normal", visionRange = 15, powerReactionDelay = 2, fullMap = false, cameraReportTime = .7f, chaseSpeed = 4.3f },
-            new DifficultySettings { name = "Difícil", visionRange = 18, powerReactionDelay = 1, fullMap = false, cameraReportTime = .4f, chaseSpeed = 4.8f },
+            new DifficultySettings { name = "Fácil", visionRange = 12, powerReactionDelay = 3, fullMap = true, cameraReportTime = 1.2f, chaseSpeed = 3.8f,
+                secondGuard = new SecondGuardSettings { patrolSpeed = 1.8f, visionRange = 12, chaseSpeed = 3.8f } },
+            new DifficultySettings { name = "Normal", visionRange = 15, powerReactionDelay = 2, fullMap = false, cameraReportTime = .7f, chaseSpeed = 4.3f,
+                secondGuard = new SecondGuardSettings { patrolSpeed = 1.5f, visionRange = 12, chaseSpeed = 3.8f } },
+            new DifficultySettings { name = "Difícil", visionRange = 18, powerReactionDelay = 1, fullMap = false, cameraReportTime = .4f, chaseSpeed = 4.8f,
+                secondGuard = new SecondGuardSettings { patrolSpeed = 1.8f, visionRange = 18, chaseSpeed = 4.8f } },
         };
 
         // O jogador a correr anda a 5,5 m/s: a perseguição nunca passa disto, para a fuga continuar possível.
@@ -64,11 +77,17 @@ namespace GolpeCalculado
                 secondGuard.gameObject.SetActive(Level != Difficulty.Easy);
                 secondGuard.SetPatrol(hard ? secondGuardHardPatrol : secondGuardNormalPatrol);
             }
-            foreach (var g in Guards)
+            // O vigilante 1 usa os valores do nível; o vigilante 2 os seus (bloco "Second Guard" do nível) na velocidade de ronda,
+            // visão e perseguição, e o resto igual ao do nível.
+            guard.visionRange = settings.visionRange;
+            guard.powerReactionDelay = settings.powerReactionDelay;
+            guard.chaseSpeed = Mathf.Min(settings.chaseSpeed, MaxChaseSpeed);
+            if (secondGuard != null)
             {
-                g.visionRange = settings.visionRange;
-                g.powerReactionDelay = settings.powerReactionDelay;
-                g.chaseSpeed = Mathf.Min(settings.chaseSpeed, MaxChaseSpeed);
+                secondGuard.patrolSpeed = settings.secondGuard.patrolSpeed;
+                secondGuard.visionRange = settings.secondGuard.visionRange;
+                secondGuard.powerReactionDelay = settings.powerReactionDelay;
+                secondGuard.chaseSpeed = Mathf.Min(settings.secondGuard.chaseSpeed, MaxChaseSpeed);
             }
 
             foreach (var camera in FindObjectsByType<HeistCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None))

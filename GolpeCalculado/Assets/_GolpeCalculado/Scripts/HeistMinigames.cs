@@ -26,7 +26,7 @@ namespace GolpeCalculado
     // Minijogos do Normal e do Difícil: o fusível do terminal e o cabo das câmaras.
     // A janela (HeistInterface.minigame) abre com E por cima do jogo; o jogador não se mexe enquanto está aberta.
     // Normal: o mundo pára nos primeiros 10 s de cada caixa (não voltam ao fechar e reabrir; só num checkpoint).
-    // Difícil: o mundo nunca pára. Fácil: não há minijogos (o E faz tudo, como antes).
+    // Difícil: o mundo nunca pára (só enquanto o cartão da primeira vez está aberto). Fácil: não há minijogos (o E faz tudo, como antes).
     public sealed partial class HeistGame
     {
         public enum Minigame { None, Fuse, Cable }
@@ -120,7 +120,8 @@ namespace GolpeCalculado
             player.RunInput = false;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            FreezeWorld(Level == Difficulty.Normal && PauseLeft(item) > 0);
+            // O cartão da primeira vez pára o mundo em qualquer nível (também no Difícil); depois vale a regra do nível.
+            FreezeWorld(MinigameIntro || (Level == Difficulty.Normal && PauseLeft(item) > 0));
             if (ui.minigame != null)
             {
                 ui.minigame.Open(this, kind, item);
@@ -200,6 +201,8 @@ namespace GolpeCalculado
                 }
                 frozen = left > 0;
             }
+            // Enquanto o cartão da primeira vez está aberto o mundo está parado, também no Difícil.
+            frozen |= MinigameIntro;
             if (frozen != MinigameFrozen || Time.timeScale != (frozen ? 0 : 1))
                 FreezeWorld(frozen);
             RefreshMinigameBar();

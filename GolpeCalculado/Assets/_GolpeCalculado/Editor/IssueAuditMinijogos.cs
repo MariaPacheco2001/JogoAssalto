@@ -498,6 +498,21 @@ public sealed partial class IssueAuditProbe
         Check(cableCard && cableOnce && afterCheckpoint && newGame,
             "Cartao das caixas de juncao: so na primeira caixa da partida (nao na segunda nem depois de um checkpoint), sem gastar tempo nem deixar cortar; volta num jogo novo");
 
+        // Difícil: o mundo pára só enquanto o cartão da primeira vez está aberto; depois de o fechar volta a correr.
+        FreshLevel(HeistGame.Difficulty.Hard); HidePlayer();
+        var hardWalker = g.guard; hardWalker.ResetGuard(g.guardResetPosition); hardWalker.enabled = true;
+        yield return new WaitForSeconds(1);
+        Item("fuse").Use(g); socket.Use(g); yield return null;
+        Vector3 cardStart = hardWalker.transform.position;
+        yield return new WaitForSecondsRealtime(2);
+        bool hardCardFrozen = g.MinigameIntro && Time.timeScale == 0 && g.MinigameFrozen && Vector3.Distance(hardWalker.transform.position, cardStart) < .01f;
+        g.DismissIntro(); yield return null;
+        Vector3 afterCard = hardWalker.transform.position;
+        yield return new WaitForSecondsRealtime(2);
+        bool hardRuns = g.MinigameOpen && Time.timeScale == 1 && !g.MinigameFrozen && Vector3.Distance(hardWalker.transform.position, afterCard) > 1;
+        g.Back(); hardWalker.enabled = false;
+        Check(hardCardFrozen && hardRuns, "Cartao no Dificil: o mundo para enquanto o cartao esta aberto e volta a correr depois de o fechar (com a janela aberta)");
+
         // ---------- Visto ou apanhado com a janela aberta ----------
         FreshLevel(HeistGame.Difficulty.Hard);
         Item("fuse").Use(g); socket.Use(g); g.DismissIntro();

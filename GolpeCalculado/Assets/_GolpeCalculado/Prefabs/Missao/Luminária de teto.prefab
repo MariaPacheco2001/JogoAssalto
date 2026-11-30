@@ -9,6 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8201844182815243152}
+  - component: {fileID: 815380082878943598}
   m_Layer: 0
   m_Name: "Lumin\xE1ria de teto"
   m_TagString: Untagged
@@ -33,6 +34,23 @@ Transform:
   - {fileID: 6459112330053586320}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &815380082878943598
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 294107872806326853}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f574623c0f0e1b54f9f57baa0d497c7d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GolpeCalculado.LampGlow
+  lamp: {fileID: 1006645856147476597}
+  fixture: {fileID: 5762361773444903364}
+  lit: {fileID: 2100000, guid: 3b84c2a4fa72c8c45b26a5721af7e5f1, type: 2}
+  unlit: {fileID: 2100000, guid: 4ac5c4e0171ef374f8e3bdc4c82996cb, type: 2}
+  castsShadows: 0
 --- !u!1 &1455939787477789483
 GameObject:
   m_ObjectHideFlags: 0
@@ -75,14 +93,14 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 0.82, g: 0.9, b: 1, a: 1}
-  m_Intensity: 2.6
-  m_Range: 13
+  m_Color: {r: 1, g: 0.85, b: 0.65, a: 1}
+  m_Intensity: 2.2
+  m_Range: 12
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -196,7 +214,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 4ac5c4e0171ef374f8e3bdc4c82996cb, type: 2}
+  - {fileID: 2100000, guid: 3b84c2a4fa72c8c45b26a5721af7e5f1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

@@ -40,6 +40,7 @@ namespace GolpeCalculado
         public Slider volume, sensitivity, fieldOfView; public Toggle invertY;
         public Slider effectsVolume, voiceVolume;
         public Dropdown resolution, quality; public Toggle fullscreen, subtitles;
+        [Tooltip("Brilho (acessibilidade), de -1 a +1. Ligado a HeistGame.UI_SetBrightness.")] public Slider brightness;
         [Header("Checkpoints")]
         public Button[] checkpointButtons=new Button[3];
         [Header("Confirmação e fim")]

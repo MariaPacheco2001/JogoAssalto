@@ -41,7 +41,8 @@ public static class IssueAudit
 // Os testes da US15 estao em IssueAuditOpcoes.cs, os do resumo final em IssueAuditResumo.cs,
 // os dos quadros eletricos com a tecla E em IssueAuditQuadros.cs, os dos dois vigilantes por nivel em IssueAuditVigilantes.cs
 // os de previsibilidade (mesmo estimulo repetido 5 vezes) em IssueAuditPrevisibilidade.cs
-// e os dos minijogos do fusivel e do cabo das camaras em IssueAuditMinijogos.cs.
+// os dos minijogos do fusivel e do cabo das camaras em IssueAuditMinijogos.cs
+// e os da iluminacao noturna (circuitos, farois, qualidade e brilho) em IssueAuditIluminacao.cs.
 public sealed partial class IssueAuditProbe : MonoBehaviour
 {
     HeistGame g;
@@ -509,6 +510,7 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
         yield return Summary();
         yield return Boards();
         yield return Minigames();
+        yield return Lighting();
         g.ClearProgress();
         var args=Environment.GetCommandLineArgs();int index=Array.IndexOf(args,"-issueAudit");
         File.WriteAllLines(args[index+1],results);

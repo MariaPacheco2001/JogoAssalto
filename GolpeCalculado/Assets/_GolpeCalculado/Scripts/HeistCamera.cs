@@ -43,7 +43,7 @@ namespace GolpeCalculado
             Cut = value;
             exposure = 0;
             if (led != null && value)
-                led.material.color = Color.black;
+                Glow.SetColor(led, Color.black);
         }
 
         public void ResetObservation()
@@ -65,7 +65,7 @@ namespace GolpeCalculado
             }
 
             exposure = sees ? exposure + Time.deltaTime : 0;
-            led.material.color = !Working ? Color.black : sees ? Color.red : Color.green;
+            Glow.SetColor(led, !Working ? Color.black : sees ? Color.red : Color.green);
 
             if (exposure > exposureToReport && Time.time > nextReport)
                 Report();

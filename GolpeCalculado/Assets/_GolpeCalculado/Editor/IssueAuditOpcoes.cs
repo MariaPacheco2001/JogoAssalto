@@ -9,7 +9,7 @@ using UnityEngine.UI;
 public sealed partial class IssueAuditProbe
 {
     // US15: opcoes de audio, video e legendas.
-    static readonly string[] FloatOptions = { OptionKeys.MasterVolume, OptionKeys.EffectsVolume, OptionKeys.VoiceVolume, OptionKeys.Sensitivity, OptionKeys.FieldOfView };
+    static readonly string[] FloatOptions = { OptionKeys.MasterVolume, OptionKeys.EffectsVolume, OptionKeys.VoiceVolume, OptionKeys.Sensitivity, OptionKeys.FieldOfView, OptionKeys.Brightness };
     // Volume de um grupo da mistura em dB (NaN se a mistura nao responder).
     float Db(string parameter) => g.mixer != null && g.mixer.GetFloat(parameter, out float value) ? value : float.NaN;
     bool Volumes(float master, float effects, float voice) => Mathf.Abs(Db(HeistGame.MasterParameter) - master) < .05f

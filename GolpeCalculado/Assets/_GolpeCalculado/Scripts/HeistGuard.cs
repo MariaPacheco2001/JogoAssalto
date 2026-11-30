@@ -347,7 +347,7 @@ namespace GolpeCalculado
                 transform.Rotate(0, 30 * Time.deltaTime, 0);
 
             if (indicator != null)
-                indicator.material.color = State == Mode.Chase ? Color.red : State == Mode.Patrol ? new Color(.2f, .4f, .5f) : Color.yellow;
+                Glow.SetColor(indicator, State == Mode.Chase ? Color.red : State == Mode.Patrol ? new Color(.2f, .4f, .5f) : Color.yellow);
         }
 
         // Os dois em ronda, a andar no mesmo sentido e a menos de giveWayDistance + 1 m há mais de giveWayAfter segundos: o que vai atrás

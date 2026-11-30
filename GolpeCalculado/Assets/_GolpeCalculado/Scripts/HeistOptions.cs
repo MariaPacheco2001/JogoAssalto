@@ -30,9 +30,10 @@ namespace GolpeCalculado
         public const string Fullscreen = "ecraInteiro";
         public const string Quality = "qualidade";
         public const string Subtitles = "legendas";
+        public const string Brightness = NightVisuals.BrightnessKey;
 
         public static readonly string[] All = { MasterVolume, EffectsVolume, VoiceVolume, Sensitivity, InvertY, FieldOfView,
-            ResolutionWidth, ResolutionHeight, Fullscreen, Quality, Subtitles };
+            ResolutionWidth, ResolutionHeight, Fullscreen, Quality, Subtitles, Brightness };
     }
 
     // Opções do jogador (US15): volumes por canal, vídeo e legendas.
@@ -82,6 +83,7 @@ namespace GolpeCalculado
             Fullscreen = PlayerPrefs.GetInt(OptionKeys.Fullscreen, Screen.fullScreen ? 1 : 0) == 1;
             QualityLevel = Mathf.Clamp(PlayerPrefs.GetInt(OptionKeys.Quality, QualitySettings.GetQualityLevel()), 0, QualitySettings.names.Length - 1);
             ScreenSize = new Vector2Int(PlayerPrefs.GetInt(OptionKeys.ResolutionWidth, Screen.width), PlayerPrefs.GetInt(OptionKeys.ResolutionHeight, Screen.height));
+            NightVisuals.Brightness = PlayerPrefs.GetFloat(OptionKeys.Brightness, 0);
             RefreshResolutions();
         }
 
@@ -108,6 +110,7 @@ namespace GolpeCalculado
             PlayerPrefs.SetInt(OptionKeys.Quality, QualityLevel);
             PlayerPrefs.SetInt(OptionKeys.ResolutionWidth, ScreenSize.x);
             PlayerPrefs.SetInt(OptionKeys.ResolutionHeight, ScreenSize.y);
+            PlayerPrefs.SetFloat(OptionKeys.Brightness, NightVisuals.Brightness);
             PlayerPrefs.Save();
         }
 
@@ -221,6 +224,8 @@ namespace GolpeCalculado
             QualityLevel = Mathf.Clamp(level, 0, QualitySettings.names.Length - 1);
             QualitySettings.SetQualityLevel(QualityLevel, true);
         }
+        // Brilho (acessibilidade): -1 a +1, aplicado logo pela câmara (NightVisuals) e gravado em "Guardar e voltar".
+        public void UI_SetBrightness(float value) => NightVisuals.Brightness = value;
         public void UI_SaveOptions()
         {
             SaveOptions();
@@ -238,6 +243,7 @@ namespace GolpeCalculado
             ui.invertY.SetIsOnWithoutNotify(player.invertY);
             ui.subtitles.SetIsOnWithoutNotify(Subtitles);
             ui.fullscreen.SetIsOnWithoutNotify(Fullscreen);
+            if (ui.brightness != null) ui.brightness.SetValueWithoutNotify(NightVisuals.Brightness);
 
             RefreshResolutions();
             ui.resolution.ClearOptions();

@@ -8,7 +8,8 @@ namespace GolpeCalculado
     // e o que se acrescenta aqui (cabeça, tronco, braço, gestos) fica por cima, sem mudar para onde ele vê.
     //   Investigar (parado no ponto) e procurar parado: cabeça, pescoço e tronco a varrer devagar para os lados.
     //   Procurar a andar: a mesma varredura, mais rápida, com o braço da lanterna e o feixe um pouco levantados.
-    //   Passar a perseguir: sobressalto curto na parte de cima do corpo (camada "Parte de cima"); as pernas não param.
+    //   Passar a perseguir: solavanco curto (cerca de 0,4 s) feito por código na parte de cima do corpo: os ombros sobem,
+    //   a cabeça recua um pouco e vira para o jogador. As pernas não param e o corpo não roda.
     //   Reparar uma caixa de junção: gesto de interação durante toda a reparação.
     //   Religar um quadro: gesto curto (cerca de 1 s) no instante em que liga, sem virar o corpo.
     [RequireComponent(typeof(HeistGuard))]
@@ -18,7 +19,7 @@ namespace GolpeCalculado
         public const int Stopped = 0, Patrol = 1, Investigate = 2, SearchWalk = 3, SearchLook = 4, Chase = 5, Captured = 6;
 
         // Estados da camada "Parte de cima" (máscara: tronco, cabeça, braços e dedos).
-        public const string UpperLayer = "Parte de cima", UpperNone = "Nada", UpperInteract = "Interagir", UpperStartle = "Sobressalto";
+        public const string UpperLayer = "Parte de cima", UpperNone = "Nada", UpperInteract = "Interagir";
 
         public Animator animator;
 
@@ -38,14 +39,19 @@ namespace GolpeCalculado
         [Header("Lanterna levantada (procura)")]
         [Tooltip("Graus que o braço da lanterna sobe durante a procura.")] public float torchRaise = 18;
 
+        [Header("Sobressalto ao passar a perseguir (por código)")]
+        [Tooltip("Duração do solavanco, em segundos.")] public float startleTime = .4f;
+        [Tooltip("Graus que cada ombro sobe no pico.")] public float startleShoulders = 10;
+        [Tooltip("Graus que o peito recua no pico.")] public float startleChest = 5;
+        [Tooltip("Graus que a cabeça recua (queixo para cima e para trás) no pico.")] public float startleHead = 12;
+        [Tooltip("Ângulo máximo que a cabeça vira para o jogador, em graus.")] public float startleTurn = 40;
+
         [Header("Gestos (camada Parte de cima)")]
-        [Tooltip("Duração do sobressalto ao passar a perseguir, em segundos.")] public float startleTime = .45f;
-        [Tooltip("Força do sobressalto (peso máximo da camada).")] [Range(0, 1)] public float startleWeight = .85f;
         [Tooltip("Duração do gesto ao religar um quadro, em segundos. O quadro liga no instante em que ele chega; o gesto não atrasa nada.")]
         public float powerGestureTime = 1;
 
         HeistGuard guard;
-        Transform head, neck, chest, spine, upperArm, lowerArm;
+        Transform head, neck, chest, spine, upperArm, lowerArm, leftUpperArm, leftShoulder, rightShoulder;
         int upperLayer = -1;
         string upperState = UpperNone;
         float upperWeight;
@@ -61,7 +67,11 @@ namespace GolpeCalculado
         // Para os passos (GuardFootsteps): a andar/correr e se está a correr.
         public bool Moving { get; private set; }
         public bool Running { get; private set; }
-        // Estado atual da camada "Parte de cima" (Nada, Interagir ou Sobressalto) e o seu peso.
+        // 0 a 1: força do sobressalto neste frame (0 fora dele).
+        public float Startle { get; private set; }
+        // Ângulo para onde a cabeça vira no sobressalto (graus, em relação ao corpo; positivo para a direita).
+        public float StartleYaw { get; private set; }
+        // Estado atual da camada "Parte de cima" (Nada ou Interagir) e o seu peso.
         public string UpperState => upperWeight > 0 ? upperState : UpperNone;
         public float UpperWeight => upperWeight;
 
@@ -76,6 +86,9 @@ namespace GolpeCalculado
                 spine = animator.GetBoneTransform(HumanBodyBones.Spine);
                 upperArm = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
                 lowerArm = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+                leftShoulder = animator.GetBoneTransform(HumanBodyBones.LeftShoulder);
+                rightShoulder = animator.GetBoneTransform(HumanBodyBones.RightShoulder);
+                leftUpperArm = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
             }
             if (animator != null)
                 upperLayer = animator.GetLayerIndex(UpperLayer);
@@ -125,9 +138,20 @@ namespace GolpeCalculado
             float sincePower = Time.time - guard.PowerRestoredAt;
             bool repairing = guard.RepairWorking && !captured;
             bool powerGesture = sincePower >= 0 && sincePower < powerGestureTime && !captured;
+            UpdateUpperBody(repairing, powerGesture, sincePower);
+
+            // Sobressalto: sobe depressa (0,07 s) e desce suave até startleTime. A cabeça vira para onde viu o jogador
+            // (dentro do cone de visão, por isso nunca contraria para onde ele está a ver).
             float sinceStartle = Time.time - startleAt;
-            bool startling = chasing && sinceStartle < startleTime;
-            UpdateUpperBody(repairing, powerGesture, sincePower, startling, sinceStartle);
+            Startle = !chasing || sinceStartle >= startleTime ? 0
+                : sinceStartle < .07f ? Mathf.SmoothStep(0, 1, sinceStartle / .07f)
+                : Mathf.SmoothStep(1, 0, (sinceStartle - .07f) / (startleTime - .07f));
+            if (Startle > 0)
+            {
+                Vector3 toPlayer = Vector3.ProjectOnPlane(guard.LastKnown - transform.position, Vector3.up);
+                Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+                StartleYaw = toPlayer.sqrMagnitude > .01f ? Mathf.Clamp(Vector3.SignedAngle(forward, toPlayer, Vector3.up), -startleTurn, startleTurn) : 0;
+            }
 
             // Olhar à volta: parado a investigar ou a procurar (calmo) e a andar à procura (mais rápido).
             bool stillLook = !captured && !moving && (guard.State == HeistGuard.Mode.Investigate || guard.State == HeistGuard.Mode.Search);
@@ -147,14 +171,13 @@ namespace GolpeCalculado
             TorchRaise = Mathf.MoveTowards(TorchRaise, guard.State == HeistGuard.Mode.Search && !captured ? 1 : 0, 2 * Time.deltaTime);
         }
 
-        // Camada "Parte de cima": Interagir (caixa de junção durante a reparação; quadro durante powerGestureTime)
-        // ou Sobressalto (curva de peso que sobe e desce em startleTime). Sem gesto, o peso desce a 0 e só então volta a "Nada"
-        // (o estado vazio nunca se mistura com o corpo).
-        void UpdateUpperBody(bool repairing, bool powerGesture, float sincePower, bool startling, float sinceStartle)
+        // Camada "Parte de cima": Interagir (caixa de junção durante a reparação; quadro durante powerGestureTime).
+        // Sem gesto, o peso desce a 0 e só então volta a "Nada" (o estado vazio nunca se mistura com o corpo).
+        void UpdateUpperBody(bool repairing, bool powerGesture, float sincePower)
         {
             if (upperLayer < 0)
                 return;
-            string want = repairing || powerGesture ? UpperInteract : startling ? UpperStartle : null;
+            string want = repairing || powerGesture ? UpperInteract : null;
             float target = 0;
             if (want == UpperInteract)
             {
@@ -162,18 +185,13 @@ namespace GolpeCalculado
                 animator.SetFloat("Ritmo gesto", repairing ? 1 : 2 / Mathf.Max(.2f, powerGestureTime));
                 target = repairing ? 1 : Mathf.Clamp01((powerGestureTime - sincePower) / .25f);
             }
-            else if (want == UpperStartle)
-                target = Mathf.Sin(Mathf.Clamp01(sinceStartle / startleTime) * Mathf.PI) * startleWeight;
 
             if (want != null && want != upperState)
             {
                 animator.CrossFadeInFixedTime(want, upperWeight > 0 ? .12f : 0, upperLayer, 0);
                 upperState = want;
             }
-            if (want == UpperStartle)
-                upperWeight = target;
-            else
-                upperWeight = Mathf.MoveTowards(upperWeight, target, (target > upperWeight ? 6 : 4) * Time.deltaTime);
+            upperWeight = Mathf.MoveTowards(upperWeight, target, (target > upperWeight ? 6 : 4) * Time.deltaTime);
             if (want == null && upperWeight <= 0 && upperState != UpperNone)
             {
                 animator.Play(UpperNone, upperLayer, 0);
@@ -209,6 +227,40 @@ namespace GolpeCalculado
                 if (lowerArm != null)
                     lowerArm.rotation = Quaternion.AngleAxis(-torchRaise * .6f * TorchRaise, right) * lowerArm.rotation;
             }
+            if (Startle > 0)
+                ApplyStartle(up);
+        }
+
+        // Solavanco do sobressalto, só nos ossos de cima (por cima da animação de correr): ombros sobem,
+        // peito e cabeça recuam um pouco e a cabeça vira para o jogador. Ângulos pequenos, para não atravessar o corpo.
+        void Shrug(Transform shoulder, HumanBodyBones armBone, Quaternion lift)
+        {
+            if (shoulder == null)
+                return;
+            shoulder.rotation = lift * shoulder.rotation;
+            var arm = armBone == HumanBodyBones.RightUpperArm ? upperArm : leftUpperArm;
+            if (arm != null)
+                arm.rotation = Quaternion.Inverse(lift) * arm.rotation;
+        }
+
+        void ApplyStartle(Vector3 up)
+        {
+            Vector3 forward = transform.forward, right = transform.right;
+            if (chest != null)
+                chest.rotation = Quaternion.AngleAxis(-startleChest * Startle, right) * chest.rotation;
+            // Ombros: o esquerdo aponta para a esquerda e o direito para a direita; rodar à volta da frente levanta-os.
+            // O braço desfaz a mesma rotação: sobe com o ombro mas continua a apontar para onde a animação o pôs (não abre para os lados).
+            Shrug(leftShoulder, HumanBodyBones.LeftUpperArm, Quaternion.AngleAxis(-startleShoulders * Startle, forward));
+            Shrug(rightShoulder, HumanBodyBones.RightUpperArm, Quaternion.AngleAxis(startleShoulders * Startle, forward));
+            // Cabeça: vira para o jogador (metade no pescoço, metade na cabeça) e recua (queixo para cima).
+            float yaw = StartleYaw * Startle;
+            if (neck != null)
+            {
+                neck.rotation = Quaternion.AngleAxis(yaw * .5f, up) * neck.rotation;
+                yaw *= .5f;
+            }
+            head.rotation = Quaternion.AngleAxis(-startleHead * Startle, Quaternion.AngleAxis(StartleYaw * Startle, up) * right)
+                * Quaternion.AngleAxis(yaw, up) * head.rotation;
         }
     }
 }

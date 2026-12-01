@@ -33430,8 +33430,11 @@ MonoBehaviour:
   stillLookAngle: 45
   stillLookFrequency: 0.18
   torchRaise: 18
-  startleTime: 0.45
-  startleWeight: 0.85
+  startleTime: 0.4
+  startleShoulders: 10
+  startleChest: 5
+  startleHead: 12
+  startleTurn: 40
   powerGestureTime: 1
 --- !u!195 &1552003676
 NavMeshAgent:
@@ -39453,8 +39456,11 @@ MonoBehaviour:
   stillLookAngle: 45
   stillLookFrequency: 0.18
   torchRaise: 18
-  startleTime: 0.45
-  startleWeight: 0.85
+  startleTime: 0.4
+  startleShoulders: 10
+  startleChest: 5
+  startleHead: 12
+  startleTurn: 40
   powerGestureTime: 1
 --- !u!114 &1777836214
 MonoBehaviour:

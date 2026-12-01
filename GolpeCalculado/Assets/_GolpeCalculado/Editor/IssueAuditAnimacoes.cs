@@ -49,17 +49,17 @@ public sealed partial class IssueAuditProbe
         guard.ResetGuard(GuardSpot); guard.transform.rotation = Quaternion.Euler(0, 180, 0);
         g.player.Teleport(new Vector3(24, .1f, 20.5f), Quaternion.identity); Physics.SyncTransforms();
         guard.enabled = true;
-        start = Time.time; float chaseAt = -1, startleSeen = -1, startleEnd = -1; float maxWeight = 0; bool legsRun = false;
+        start = Time.time; float chaseAt = -1, startleSeen = -1, startleEnd = -1; float maxWeight = 0, layerWeight = 0; bool legsRun = false; var modelStart = anim.animator.transform.localRotation; float modelTurn = 0;
         while (Time.time - start < 1.5f && (startleEnd < 0 || Time.time - startleEnd < .05f))
         {
             if (chaseAt < 0 && guard.State == HeistGuard.Mode.Chase) chaseAt = Time.time;
-            if (anim.UpperState == GuardAnimator.UpperStartle) { if (startleSeen < 0) startleSeen = Time.time; maxWeight = Mathf.Max(maxWeight, anim.UpperWeight); }
+            if (anim.Startle > 0) { if (startleSeen < 0) startleSeen = Time.time; maxWeight = Mathf.Max(maxWeight, anim.Startle); layerWeight = Mathf.Max(layerWeight, anim.UpperWeight); modelTurn = Mathf.Max(modelTurn, Quaternion.Angle(anim.animator.transform.localRotation, modelStart)); }
             else if (startleSeen >= 0 && startleEnd < 0) startleEnd = Time.time;
             legsRun |= startleSeen >= 0 && anim.animator.GetInteger("Estado") == GuardAnimator.Chase && guard.Agent.velocity.magnitude > 1;
             yield return null;
         }
-        Check(chaseAt >= 0 && startleSeen >= 0 && startleSeen - chaseAt < .1f && startleEnd > 0 && startleEnd - startleSeen < .6f && maxWeight > .5f && legsRun,
-            "Animacoes sobressalto: comeca " + ((startleSeen - chaseAt) * 1000).ToString("0") + " ms depois de passar a perseguir, dura " + (startleEnd - startleSeen).ToString("0.00") + " s (peso max " + maxWeight.ToString("0.00") + ") e as pernas continuam a correr");
+        Check(chaseAt >= 0 && startleSeen >= 0 && startleSeen - chaseAt < .1f && startleEnd > 0 && startleEnd - startleSeen < .6f && maxWeight > .9f && layerWeight == 0 && modelTurn < .01f && legsRun,
+            "Animacoes sobressalto (por codigo): comeca " + ((startleSeen - chaseAt) * 1000).ToString("0") + " ms depois de passar a perseguir, dura " + (startleEnd - startleSeen).ToString("0.00") + " s (forca max " + maxWeight.ToString("0.00") + "), sem clip na camada de cima (peso " + layerWeight.ToString("0.00") + "), corpo na rotacao real e as pernas continuam a correr");
 
         // ---------- Procurar: anda a varrer com a cabeça e a lanterna levantada ----------
         HidePlayer(); Physics.SyncTransforms();

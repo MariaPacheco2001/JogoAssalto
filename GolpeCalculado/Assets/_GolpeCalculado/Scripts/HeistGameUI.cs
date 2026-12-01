@@ -230,7 +230,7 @@ namespace GolpeCalculado
             else
             {
                 ui.endTitle.text = "Foste capturado.";
-                ui.endBody.text = "O vigilante apanhou-te. Usa o que descobriste para alterar o plano.";
+                ui.endBody.text = ForGuards("O vigilante apanhou-te. Usa o que descobriste para alterar o plano.");
             }
             ui.endRestartButton.gameObject.SetActive(!won);
             ui.endRestartButton.interactable = latestSave > 0;

@@ -125,7 +125,7 @@ namespace GolpeCalculado
             if (ui.minigame != null)
             {
                 ui.minigame.Open(this, kind, item);
-                ui.minigame.ShowIntro(MinigameIntro ? (kind == Minigame.Fuse ? FuseIntro : CableIntro) : null);
+                ui.minigame.ShowIntro(MinigameIntro ? ForGuards(kind == Minigame.Fuse ? FuseIntro : CableIntro) : null);
             }
             RefreshMinigameBar();
             return true;
@@ -267,7 +267,7 @@ namespace GolpeCalculado
         {
             bool newNote = !Notes.ContainsKey(id);
             if (newNote)
-                Notes.Add(id, note);
+                Notes.Add(id, ForGuards(note));
             Say(text + (newNote ? ". Nova pista no diário · J para consultar" : ""));
         }
 

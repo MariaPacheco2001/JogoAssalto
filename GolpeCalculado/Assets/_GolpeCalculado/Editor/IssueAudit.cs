@@ -108,7 +108,7 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
                 "US18 " + settings.name + " aplica " + settings.cameraReportTime + " s a todas as camaras e " + settings.chaseSpeed + " m/s a perseguicao");
             string expectedLine = level == 0 ? "câmaras mais lentas a avisar e vigilante mais lento a perseguir"
                 : level == 2 ? "câmaras mais rápidas a avisar e vigilante mais rápido a perseguir" : "câmaras a avisar em";
-            Check(g.DifficultyDescription((HeistGame.Difficulty)level).Contains(expectedLine), "US18 Briefing explica camaras e perseguicao no " + settings.name);
+            Check(g.DifficultyDescription((HeistGame.Difficulty)level).Contains(HeistGame.ForGuards(expectedLine, level != 0)), "US18 Briefing explica camaras e perseguicao no " + settings.name);
 
             // Camara, visao, falha eletrica e ruido repetidos 5 vezes: IssueAuditPrevisibilidade.cs.
 

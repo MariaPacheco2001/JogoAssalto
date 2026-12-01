@@ -80,7 +80,7 @@ public sealed partial class IssueAuditProbe
                 float start = Time.time; bool announced = false;
                 // No Difícil partem os dois vigilantes e a mensagem junta-os.
                 string departure = level == 2 ? "Vigilantes 1 e 2 a caminho do quadro " + HeistGame.BoardName(circuit) + "."
-                    : "O vigilante vai verificar o quadro " + HeistGame.BoardName(circuit) + ".";
+                    : g.ForGuards("O vigilante vai verificar o quadro " + HeistGame.BoardName(circuit) + ".");
                 while (!g.Circuits[circuit] && Time.time - start < settings.powerReactionDelay + 10)
                 {
                     announced |= g.Feedback == departure;
@@ -88,7 +88,7 @@ public sealed partial class IssueAuditProbe
                 }
                 float window = Time.time - start;
                 Check(g.Circuits[circuit] && window >= settings.powerReactionDelay - .05f && announced
-                    && g.Feedback.StartsWith("O vigilante voltou a ligar o quadro " + HeistGame.BoardName(circuit) + "."),
+                    && g.Feedback.StartsWith(g.ForGuards("O vigilante voltou a ligar o quadro " + HeistGame.BoardName(circuit) + ".")),
                     "Quadros: " + name + " com o vigilante perto fica desligado " + window.ToString("0.0") + " s (reacao " + settings.powerReactionDelay + " s), com aviso a partida e a chegada");
 
                 // Vigilante longe (onde começa a ronda): tem de lá chegar e religar, mesmo que a viagem passe do tempo de investigação.
@@ -127,7 +127,7 @@ public sealed partial class IssueAuditProbe
                     nearWent |= near.PowerCircuit == circuit || g.Circuits[circuit];
                     farWent |= far.PowerCircuit == circuit;
                     together |= g.Feedback == "Vigilantes 1 e 2 a caminho do quadro " + HeistGame.BoardName(circuit) + ".";
-                    single |= g.Feedback == "O vigilante vai verificar o quadro " + HeistGame.BoardName(circuit) + ".";
+                    single |= g.Feedback == g.ForGuards("O vigilante vai verificar o quadro " + HeistGame.BoardName(circuit) + ".");
                     yield return null;
                 }
                 if (level == HeistGame.Difficulty.Normal)

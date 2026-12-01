@@ -82,7 +82,7 @@ public sealed partial class IssueAuditProbe
         bool outside = !g.Notes.ContainsKey("darkCrouch") && g.player.IsCrouching;
         Check(lit && standing && outside, "darkCrouch: nao aparece com o quadro B ligado, de pe ou fora do Corredor B");
         yield return StandAt(corridor, true, false);
-        Check(g.Notes.TryGetValue("darkCrouch", out string note) && note == "Agachada no Corredor B às escuras, o vigilante só te vê muito perto."
+        Check(g.Notes.TryGetValue("darkCrouch", out string note) && note == g.ForGuards("Agachada no Corredor B às escuras, o vigilante só te vê muito perto.")
             && g.Feedback.Contains("Nova pista"), "darkCrouch: agachada no Corredor B com o quadro B desligado regista a pista no diario");
         int notes = g.Notes.Count; g.Say("");
         yield return StandAt(dock, false, false); yield return StandAt(corridor, true, false);
@@ -142,7 +142,7 @@ public sealed partial class IssueAuditProbe
         g.Show(HeistGame.Page.Play); yield return null;
         g.TestMode = false; g.Captured(); g.TestMode = true; yield return null;
         Check(g.Current == HeistGame.Page.Defeat && !ui.summaryPanel.activeInHierarchy && ui.endTitle.text == "Foste capturado."
-            && ui.endBody.text == "O vigilante apanhou-te. Usa o que descobriste para alterar o plano.", "Resumo: ecra de captura sem resumo e com o texto de sempre");
+            && ui.endBody.text == g.ForGuards("O vigilante apanhou-te. Usa o que descobriste para alterar o plano."), "Resumo: ecra de captura sem resumo e com o texto de sempre");
 
         // ---------- Gravar e carregar um checkpoint ----------
         NewGame(HeistGame.Difficulty.Normal); yield return null;
@@ -153,7 +153,7 @@ public sealed partial class IssueAuditProbe
         g.Notes.Clear(); g.Discover("ruido", RealNotes["ruido"]);
         bool loaded = g.LoadCheckpoint(1);
         Check(loaded && saved.noteKeys.Contains("darkCrouch") && g.DiscoveredLinks == 3 && new[] { "circuit1", "camara", "darkCrouch" }.All(g.Notes.ContainsKey)
-            && !g.Notes.ContainsKey("ruido") && g.Notes["darkCrouch"] == HeistGame.DarkCrouchNote, "Resumo: ligacoes descobertas sobrevivem a gravar e carregar o checkpoint");
+            && !g.Notes.ContainsKey("ruido") && g.Notes["darkCrouch"] == g.ForGuards(HeistGame.DarkCrouchNote), "Resumo: ligacoes descobertas sobrevivem a gravar e carregar o checkpoint");
         g.TestMode = false; g.Captured(); g.TestMode = true;
         g.LoadCheckpoint(1); g.SaveCheckpoint(1);
         saved = JsonUtility.FromJson<HeistSnapshot>(File.ReadAllText(Path.Combine(g.SaveDirectory, "cp1.json")));

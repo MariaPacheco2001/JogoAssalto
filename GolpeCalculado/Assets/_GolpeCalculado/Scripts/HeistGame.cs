@@ -221,7 +221,7 @@ namespace GolpeCalculado
 
         public void Say(string text)
         {
-            message = text;
+            message = ForGuards(text);
             messageUntil = Time.unscaledTime + 5;
         }
 
@@ -229,7 +229,7 @@ namespace GolpeCalculado
         {
             if (Notes.ContainsKey(id))
                 return;
-            Notes.Add(id, text);
+            Notes.Add(id, ForGuards(text));
             Say("Nova pista no diário · J para consultar");
         }
 

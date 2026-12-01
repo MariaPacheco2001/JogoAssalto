@@ -266,7 +266,7 @@ public sealed partial class IssueAuditProbe
                 bool closed = !g.MinigameOpen;
                 foreach (var gd in g.Guards) gd.enabled = true;
                 string departure = level == HeistGame.Difficulty.Hard ? "Vigilantes 1 e 2 a caminho da caixa de junção " + HeistGame.BoardName(circuit) + "."
-                    : "O vigilante vai verificar a caixa de junção " + HeistGame.BoardName(circuit) + ".";
+                    : g.ForGuards("O vigilante vai verificar a caixa de junção " + HeistGame.BoardName(circuit) + ".");
                 Vector3 service = g.JunctionServicePoint(box);
                 bool announced = false, toBox = false; float start = Time.time;
                 while (!g.Circuits[circuit] && Time.time - start < 80)
@@ -276,7 +276,7 @@ public sealed partial class IssueAuditProbe
                     yield return null;
                 }
                 Check(dark && closed && announced && toBox && g.Circuits[circuit] && lights.All(l => l.enabled)
-                    && g.Feedback.StartsWith("O vigilante voltou a ligar as luzes " + HeistGame.BoardName(circuit) + "."),
+                    && g.Feedback.StartsWith(g.ForGuards("O vigilante voltou a ligar as luzes " + HeistGame.BoardName(circuit) + ".")),
                     name + ": cabo errado apaga as luzes, fecha a janela, o vigilante vai a caixa e volta a ligar (" + (Time.time - start).ToString("0") + " s)");
                 foreach (var gd in g.Guards) gd.enabled = false;
                 box.Use(g); g.DismissIntro(); yield return null;
@@ -333,7 +333,7 @@ public sealed partial class IssueAuditProbe
                 g.secondGuard.ResetGuard(g.secondGuardResetPosition);
                 g.guard.ResetGuard(g.guardResetPosition);
                 var camera = g.JunctionCamera(box);
-                string working = "O vigilante está a reparar a câmara " + cam + ".";
+                string working = g.ForGuards("O vigilante está a reparar a câmara " + cam + ".");
                 float start = Time.time, workStart = -1, done = -1; Vector3 stop = Vector3.zero; int who = 0;
                 g.guard.enabled = true;
                 while (done < 0 && Time.time - start < 150)
@@ -350,7 +350,7 @@ public sealed partial class IssueAuditProbe
                 durations.Add(duration);
                 bool ok = done > 0 && workStart > 0 && who == 1 && Mathf.Abs(duration - g.guard.repairTime) < .15f
                     && Vector3.Distance(new Vector3(stop.x, 0, stop.z), new Vector3(g.JunctionServicePoint(box).x, 0, g.JunctionServicePoint(box).z)) < 1
-                    && g.Feedback.StartsWith("O vigilante reparou a câmara " + cam) && g.Notes.ContainsKey("guardCameraRepair") && g.guard.State == HeistGuard.Mode.Patrol;
+                    && g.Feedback.StartsWith(g.ForGuards("O vigilante reparou a câmara " + cam)) && g.Notes.ContainsKey("guardCameraRepair") && g.guard.State == HeistGuard.Mode.Patrol;
                 allOk &= ok;
                 if (!ok && detail.Length == 0) detail = " (repeticao " + (r + 1) + ": inicio " + workStart + ", fim " + done + ", vigilante " + who + ", mensagem '" + g.Feedback + "')";
                 runs.Add(done > 0 ? new[] { new Reaction { guard = who, destination = box.transform.position, time = done - start } } : new Reaction[0]);
@@ -481,7 +481,7 @@ public sealed partial class IssueAuditProbe
         Check(fuseCard && noTime && dismissed && once,
             "Cartao do fusivel: aparece na primeira vez, nao gasta os 10 s nem deixa instalar, fecha com um clique e nao volta a aparecer");
         boxB.Use(g); yield return null;
-        bool cableCard = g.MinigameIntro && ui.minigame.Intro != null && ui.minigame.Intro.GetComponentsInChildren<Text>().Any(t => t.text == HeistGame.CableIntro)
+        bool cableCard = g.MinigameIntro && ui.minigame.Intro != null && ui.minigame.Intro.GetComponentsInChildren<Text>().Any(t => t.text == g.ForGuards(HeistGame.CableIntro))
             && g.PauseLeft(boxB) == g.minigamePause && !g.CutCable(g.Cables(boxB).CameraEnd) && !g.CameraCut(boxB);
         g.DismissIntro(); g.Back();
         boxC.Use(g); yield return null;

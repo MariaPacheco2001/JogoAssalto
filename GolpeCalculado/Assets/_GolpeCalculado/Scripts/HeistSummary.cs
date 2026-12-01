@@ -87,7 +87,7 @@ namespace GolpeCalculado
             {
                 var lines = LevelLinks.Select(id => Notes.TryGetValue(id, out string note)
                     ? FoundMark + "  " + note
-                    : MissedMark + "  <color=#AEB7BB>" + MissedLinks[id] + "</color>");
+                    : MissedMark + "  <color=#AEB7BB>" + ForGuards(MissedLinks[id]) + "</color>");
                 return string.Join("\n", lines);
             }
         }

@@ -115,5 +115,57 @@ public sealed partial class IssueAuditProbe
         g.LoadOptions(); g.ApplyOptions();
         yield return null;
         g.ClearProgress();
+        yield return NightExtras();
+    }
+
+    // Exterior e interior com transição, lanternas dos vigilantes e textos com um ou dois vigilantes.
+    IEnumerator NightExtras()
+    {
+        NewGame(HeistGame.Difficulty.Normal);
+        yield return null;
+        var ambience = FindAnyObjectByType<NightAmbience>();
+        g.player.Teleport(new Vector3(24, .1f, 30), Quaternion.identity); Physics.SyncTransforms();
+        yield return new WaitForSecondsRealtime(1.3f);
+        bool inside = ambience != null && ambience.ViewerInside && RenderSettings.ambientSkyColor == ambience.interior.sky && RenderSettings.sun.intensity == ambience.interior.moonIntensity;
+        g.player.Teleport(new Vector3(0, .1f, -30), Quaternion.identity); Physics.SyncTransforms();
+        yield return new WaitForSecondsRealtime(.4f);
+        bool midway = RenderSettings.sun.intensity > ambience.interior.moonIntensity && RenderSettings.sun.intensity < ambience.exterior.moonIntensity;
+        yield return new WaitForSecondsRealtime(.9f);
+        bool outside = !ambience.ViewerInside && RenderSettings.ambientSkyColor == ambience.exterior.sky && RenderSettings.sun.intensity == ambience.exterior.moonIntensity;
+        Check(inside && midway && outside && ambience.blendSeconds == 1 && ambience.exterior.moonIntensity > ambience.interior.moonIntensity,
+            "Iluminacao: exterior com mais luz que o interior e troca gradual de 1 s ao passar a porta");
+
+        // Lanternas: uma por vigilante, só visuais, a apontar para onde o vigilante olha.
+        var guards = FindObjectsByType<HeistGuard>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        bool torches = guards.Length == 2 && guards.All(gd =>
+        {
+            var l = gd.GetComponentsInChildren<Light>(true).FirstOrDefault();
+            return l != null && l.type == LightType.Spot && l.shadows == LightShadows.None && Mathf.Abs(l.spotAngle - 70) < .1f && Mathf.Abs(l.range - 12) < .1f
+                && l.GetComponentsInChildren<Collider>(true).Length == 0 && Vector3.Angle(Vector3.ProjectOnPlane(l.transform.forward, Vector3.up), gd.transform.forward) < 1;
+        });
+        float vision = g.guard.visionRange, angle = g.guard.visionAngle;
+        g.guard.transform.Rotate(0, 90, 0);
+        var torch = g.guard.GetComponentInChildren<Light>();
+        bool follows = Vector3.Angle(Vector3.ProjectOnPlane(torch.transform.forward, Vector3.up), g.guard.transform.forward) < 1;
+        Check(torches && follows && g.guard.visionRange == vision && g.guard.visionAngle == angle,
+            "Iluminacao: cada vigilante tem lanterna (spot 70 graus, 12 m, sem sombras, sem colisor) que roda com o olhar; visao igual");
+
+        // Textos: singular no Fácil, plural no Normal e no Difícil.
+        string[] expected = { "e o vigilante estão ligados", "e os vigilantes estão ligados", "e os vigilantes estão ligados" };
+        string[] reacts = { "O vigilante reage ao que vê e ouve.", "Os vigilantes reagem ao que veem e ouvem.", "Os vigilantes reagem ao que veem e ouvem." };
+        bool briefingOk = g.briefingBody != null;
+        for (int level = 0; level < 3 && briefingOk; level++)
+        {
+            g.ClearProgress(); g.Show(HeistGame.Page.Menu); g.RequestNewGame(); g.UI_SetDifficulty(level); yield return null;
+            briefingOk = g.briefingBody.text.Contains(expected[level]) && g.briefingBody.text.Contains(reacts[level]);
+            g.Say("O vigilante vai verificar o quadro do Corredor B.");
+            briefingOk &= g.Feedback.StartsWith(level == 0 ? "O vigilante" : "Um vigilante");
+        }
+        Check(briefingOk, "Textos: briefing e avisos com 'o vigilante' no Facil e 'os vigilantes' no Normal e Dificil");
+        var phrases = new[] { "Uma falha pode levar o vigilante ao quadro.", "O vigilante volta a ligar os quadros que encontra desligados", "o vigilante só te vê muito perto",
+            "avisam o vigilante", "desviam o vigilante", "atrai o vigilante", "nem chamar o vigilante", "O vigilante apanhou-te", "O vigilante continua a procurar", "o vigilante vem verificar" };
+        Check(phrases.All(p => HeistGame.ForGuards(p, true) != p && !HeistGame.ForGuards(p, true).Contains("o vigilante ") && HeistGame.ForGuards(p, false) == p),
+            "Textos: diario, resumo final e avisos passam ao plural com dois vigilantes");
+        g.ClearProgress();
     }
 }

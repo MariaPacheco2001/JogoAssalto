@@ -119,7 +119,7 @@ namespace GolpeCalculado
                 : s.cameraReportTime < normal.cameraReportTime ? "câmaras mais rápidas a avisar" : "câmaras normais";
             string chase = s.chaseSpeed < normal.chaseSpeed ? "vigilante mais lento a perseguir"
                 : s.chaseSpeed > normal.chaseSpeed ? "vigilante mais rápido a perseguir" : "perseguição normal";
-            return text + ", " + cameras + " e " + chase + ".";
+            return ForGuards(text + ", " + cameras + " e " + chase + ".", level != Difficulty.Easy);
         }
 
         // Botões Fácil, Normal e Difícil do briefing (On Click, com o número do nível: 0, 1 ou 2).
@@ -135,6 +135,7 @@ namespace GolpeCalculado
             for (int i = 0; i < ui.difficultyButtons.Length; i++)
                 ui.difficultyButtons[i].interactable = i != (int)Level;
             ui.difficultyDetails.text = DifficultyDescription(Level);
+            RefreshBriefingText();
         }
     }
 }

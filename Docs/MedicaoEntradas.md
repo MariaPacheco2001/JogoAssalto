@@ -17,6 +17,19 @@ Ferramenta: `GolpeCalculado/Assets/_GolpeCalculado/Editor/MedicaoEntradas.cs` (m
 
 A porta de serviço elimina o ruído da entrada à custa de tempo e esperas; no interior o caminho é comum às duas entradas e a discrição depende do uso dos quadros, das distrações e da postura, que o jogador automático não usa.
 
+## Antes e depois das animações de estado dos vigilantes — 2026-12-01
+
+As duas entradas medidas no commit anterior às animações (3c0aa1e + símbolo do PPv2) e de novo com as animações, os gestos e os passos 3D. As 64 execuções deram exatamente os mesmos números linha a linha, por isso a tabela vale para as duas medições.
+
+| Entrada | Modo | Apanhar o fusivel | Instalar o fusivel | Ruido atraiu um vigilante | Visto (execucoes) | Visto antes de entrar | Visto pelo V1 / V2 (execucoes) | Esperas (total / tempo) |
+|---|---|---|---|---|---|---|---|---|
+| Portao de cargas | direto | 22,6 s (22,6-22,6) a andar; 14,4 s (14,4-14,4) a correr | 55,1 s (55,1-55,1) a andar; 34,8 s (34,8-34,8) a correr | 10/16 (12 vezes) | 16/16 (28 vezes) | 0/16 | 16 / 4 | 0 / 0 s |
+| Portao de cargas | cauteloso | 23,0 s (22,6-27,9) | 55,6 s (55,1-60,4) | 10/16 (11 vezes) | 16/16 (25 vezes) | 0/16 | 16 / 3 | 5 / 8 s |
+| Porta de servico | direto | 46,5 s (46,5-46,5) a andar; 29,2 s (29,2-29,2) a correr | 64,0 s (64,0-64,0) a andar; 40,3 s (40,3-40,3) a correr | 4/16 (5 vezes) | 16/16 (41 vezes) | 4/16 | 16 / 4 | 0 / 0 s |
+| Porta de servico | cauteloso | 50,4 s (46,5-63,9) | 68,2 s (64,0-81,3) | 0/16 (0 vezes) | 16/16 (40 vezes) | 3/16 | 16 / 3 | 23 / 68 s |
+
+Em relação às tabelas de 2026-11-30 abaixo, os tempos do caminho direto são iguais. As pequenas diferenças no modo cauteloso e nas contagens (por exemplo, serviço cauteloso 50,6 → 50,4 s) já existiam antes das animações. Vêm de commits anteriores: o portão nunca tinha sido medido com o Vigilante 2 a 1,8 m/s, e entretanto entraram os minijogos e a iluminação.
+
 ## Porta de serviço com o Vigilante 2 a 1,8 m/s em ronda no Normal (visão 12 m, perseguição 3,8 m/s) — 2026-11-30
 
 Só a porta de serviço (`-entrada servico`). O portão não foi medido de novo.

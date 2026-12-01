@@ -103,6 +103,11 @@ namespace GolpeCalculado
         public HeistItem Repairing { get; private set; }
         float repairStarted = -1, repairTravelStart, repairRetryAt;
 
+        // Só para as animações (GuardAnimator): está parado junto à caixa a reparar, e quando religou um quadro pela última vez.
+        // Não entram em nenhuma decisão do vigilante.
+        public bool RepairWorking => State == Mode.Repair && Repairing != null && repairStarted >= 0;
+        public float PowerRestoredAt { get; private set; } = -100;
+
         void Awake()
         {
             // O agente fica desligado na cena e só liga quando o NavMesh já está carregado.
@@ -208,6 +213,7 @@ namespace GolpeCalculado
             {
                 // Chegou: volta a ligá-lo e fica a investigar ali.
                 game.RestoreCircuit(PowerCircuit, this);
+                PowerRestoredAt = Time.time;
                 pendingPower.Remove(PowerCircuit);
                 PowerCircuit = -1;
                 investigateUntil = Time.time + investigateTime;
@@ -308,6 +314,7 @@ namespace GolpeCalculado
             nextPathUpdate = 0;
             lastVoice = 0;
             lastRadio = -100;
+            PowerRestoredAt = -100;
             LastKnown = position;
 
             if (Agent.isOnNavMesh)

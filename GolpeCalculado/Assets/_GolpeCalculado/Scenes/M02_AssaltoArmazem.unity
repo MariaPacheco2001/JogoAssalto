@@ -33342,6 +33342,7 @@ GameObject:
   - component: {fileID: 1552003673}
   - component: {fileID: 1552003675}
   - component: {fileID: 1552003677}
+  - component: {fileID: 1552003678}
   m_Layer: 0
   m_Name: Vigilante 2
   m_TagString: Untagged
@@ -33426,6 +33427,12 @@ MonoBehaviour:
   stopSpeed: 0.15
   lookAngle: 60
   lookFrequency: 0.35
+  stillLookAngle: 45
+  stillLookFrequency: 0.18
+  torchRaise: 18
+  startleTime: 0.45
+  startleWeight: 0.85
+  powerGestureTime: 1
 --- !u!195 &1552003676
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -33464,7 +33471,33 @@ MonoBehaviour:
   beam: {fileID: 1979506984}
   animator: {fileID: 1552003675}
   downTilt: 8
+  raisedTilt: 2
   follow: 8
+--- !u!114 &1552003678
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1552003672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6bdfb29651c28f740915b5aa70cf0a84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GolpeCalculado.GuardFootsteps
+  walkClips:
+  - {fileID: 8300000, guid: 8bd37c3585fe5bf419e01cba49b8401d, type: 3}
+  - {fileID: 8300000, guid: 2577436b837966849ab182d854cf48cd, type: 3}
+  - {fileID: 8300000, guid: 28abc3db4696c0641ad17f6e77dc4aa3, type: 3}
+  runClips:
+  - {fileID: 8300000, guid: a0e6e1b0594d85a48a9e3892050eb694, type: 3}
+  - {fileID: 8300000, guid: 6dee64c0d45bf9b48ad5a8ac9fdfe112, type: 3}
+  - {fileID: 8300000, guid: 380c0347ec012b54a89cbd1c4cca10da, type: 3}
+  walkVolume: 0.45
+  runVolume: 0.95
+  fullVolumeDistance: 1.5
+  silentDistance: 25
+  switchMargin: 0.02
 --- !u!1 &1552164394
 GameObject:
   m_ObjectHideFlags: 0
@@ -39310,6 +39343,7 @@ GameObject:
   - component: {fileID: 1777836210}
   - component: {fileID: 1777836213}
   - component: {fileID: 1777836214}
+  - component: {fileID: 1777836215}
   m_Layer: 0
   m_Name: Vigilante
   m_TagString: Untagged
@@ -39416,6 +39450,12 @@ MonoBehaviour:
   stopSpeed: 0.15
   lookAngle: 60
   lookFrequency: 0.35
+  stillLookAngle: 45
+  stillLookFrequency: 0.18
+  torchRaise: 18
+  startleTime: 0.45
+  startleWeight: 0.85
+  powerGestureTime: 1
 --- !u!114 &1777836214
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -39432,7 +39472,33 @@ MonoBehaviour:
   beam: {fileID: 1563717072}
   animator: {fileID: 1777836213}
   downTilt: 8
+  raisedTilt: 2
   follow: 8
+--- !u!114 &1777836215
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1777836209}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6bdfb29651c28f740915b5aa70cf0a84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GolpeCalculado.GuardFootsteps
+  walkClips:
+  - {fileID: 8300000, guid: 8bd37c3585fe5bf419e01cba49b8401d, type: 3}
+  - {fileID: 8300000, guid: 2577436b837966849ab182d854cf48cd, type: 3}
+  - {fileID: 8300000, guid: 28abc3db4696c0641ad17f6e77dc4aa3, type: 3}
+  runClips:
+  - {fileID: 8300000, guid: a0e6e1b0594d85a48a9e3892050eb694, type: 3}
+  - {fileID: 8300000, guid: 6dee64c0d45bf9b48ad5a8ac9fdfe112, type: 3}
+  - {fileID: 8300000, guid: 380c0347ec012b54a89cbd1c4cca10da, type: 3}
+  walkVolume: 0.45
+  runVolume: 0.95
+  fullVolumeDistance: 1.5
+  silentDistance: 25
+  switchMargin: 0.02
 --- !u!1 &1777857670
 GameObject:
   m_ObjectHideFlags: 0

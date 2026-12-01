@@ -13,6 +13,7 @@ namespace GolpeCalculado
         [Tooltip("Luz do feixe (spot, sem sombras). Fica fora da mão para a direção não abanar.")] public Light beam;
         public GuardAnimator animator;
         [Tooltip("Inclinação do feixe para baixo, em graus.")] public float downTilt = 8;
+        [Tooltip("Inclinação do feixe para baixo com a lanterna levantada (procura), em graus.")] public float raisedTilt = 2;
         [Tooltip("Rapidez com que o feixe acompanha o olhar (maior = mais rápido).")] public float follow = 8;
 
         Quaternion aim;
@@ -23,9 +24,11 @@ namespace GolpeCalculado
         {
             get
             {
-                float yaw = animator != null && animator.isActiveAndEnabled ? animator.LookYaw : 0;
+                bool animated = animator != null && animator.isActiveAndEnabled;
+                float yaw = animated ? animator.LookYaw : 0;
+                float tilt = Mathf.Lerp(downTilt, raisedTilt, animated ? animator.TorchRaise : 0);
                 Vector3 forward = Quaternion.AngleAxis(yaw, Vector3.up) * Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
-                return Quaternion.LookRotation(forward) * Quaternion.Euler(downTilt, 0, 0);
+                return Quaternion.LookRotation(forward) * Quaternion.Euler(tilt, 0, 0);
             }
         }
 

@@ -148,7 +148,67 @@ public sealed partial class IssueAuditProbe
         Check(workStart > 0 && workEnd > 0 && workFrames > 0 && interactFrames == workFrames && Mathf.Abs(workEnd - workStart - guard.repairTime) < .15f,
             "Animacoes caixa de juncao (Dificil): gesto de interacao em toda a reparacao (" + (workEnd - workStart).ToString("0.00") + " s, igual ao tempo de reparacao " + guard.repairTime + " s)");
 
+        yield return StatusLights();
         yield return SamePathWithAndWithoutAnimation();
+    }
+
+    // ---------- Uniforme e luzes de estado (rádio no ombro esquerdo à frente, luz no ombro direito atrás) ----------
+    // As cores e as mudanças por estado são as de sempre (HeistGuard.indicator); a luz de costas repete a mesma cor
+    // e as duas têm brilho próprio. Com uma luz à frente-esquerda e outra atrás-direita, há sempre uma virada para quem olha.
+    IEnumerator StatusLights()
+    {
+        var patrolColor = new Color(.2f, .4f, .5f);
+        foreach (var level in new[] { HeistGame.Difficulty.Easy, HeistGame.Difficulty.Normal, HeistGame.Difficulty.Hard })
+        {
+            NewGame(level); yield return null;
+            foreach (var gd in g.Guards.ToArray())
+            {
+                string who = g.difficulties[(int)level].name + " " + Who(gd.Number);
+                var status = gd.GetComponent<GuardStatusLight>();
+                var anim = gd.GetComponent<GuardAnimator>().animator;
+                var chest = anim.GetBoneTransform(HumanBodyBones.UpperChest) ?? anim.GetBoneTransform(HumanBodyBones.Chest);
+                var mesh = anim.GetComponentInChildren<SkinnedMeshRenderer>();
+                var bands = mesh.sharedMaterials.FirstOrDefault(m => m.name == "Faixas refletoras vigilante");
+                Check(mesh.sharedMaterials.Length == 2 && mesh.sharedMaterials[0].name == "Vestuário vigilante" && bands != null && bands.IsKeywordEnabled("_EMISSION")
+                    && bands.color.grayscale > .6f && mesh.sharedMaterials[0].color.maxColorComponent < .2f,
+                    "Uniforme " + who + ": corpo azul-escuro e faixas refletoras cinzento-claras com brilho leve");
+                // Posição medida parado (sem olhar à volta nem correr), como está na maior parte do tempo.
+                foreach (var x in g.Guards) x.enabled = false;
+                gd.ResetGuard(GuardSpot); gd.Agent.ResetPath(); gd.transform.rotation = Quaternion.Euler(0, 180, 0);
+                yield return new WaitForSeconds(1.2f);
+                var back = status != null && status.copies != null && status.copies.Length == 1 ? status.copies[0] : null;
+                Vector3 Local(Renderer r) => Quaternion.Inverse(gd.transform.rotation) * (r.bounds.center - gd.transform.position);
+                bool placed = gd.indicator != null && back != null && gd.indicator.name == "Luz do rádio" && gd.indicator.transform.IsChildOf(chest) && back.transform.IsChildOf(chest)
+                    && Local(gd.indicator).z > .02f && Local(gd.indicator).x < -.03f && Local(back).z < -.05f && Local(back).x > .03f
+                    && gd.indicator.bounds.size.y > .03f && back.bounds.size.y > .03f && Mathf.Abs(Local(gd.indicator).y - 1.4f) < .2f;
+                Check(placed, "Indicador " + who + ": luz do radio no ombro esquerdo (frente) e luz de costas no ombro direito, presas ao peito, a ~1,4 m (frente " + (gd.indicator != null ? Local(gd.indicator).ToString("0.00") : "-") + ", costas " + (back != null ? Local(back).ToString("0.00") : "-") + ")");
+
+                // Mesmas cores por estado: ronda, investigação e perseguição.
+                var seen = new List<string>(); bool same = true;
+                foreach (int s in new[] { 0, 1, 2 })
+                {
+                    foreach (var x in g.Guards) x.enabled = false;
+                    HidePlayer(); var other = Other(gd); if (other != null) other.ResetGuard(new Vector3(49, .06f, 14));
+                    gd.ResetGuard(GuardSpot); gd.transform.rotation = Quaternion.Euler(0, 180, 0);
+                    if (s == 1) gd.Investigate(GuardSpot + new Vector3(0, 0, 10), HeistGuard.NoisePriority);
+                    if (s == 2) { g.player.Teleport(new Vector3(24, .1f, 27), Quaternion.identity); Physics.SyncTransforms(); }
+                    gd.enabled = true;
+                    float t0 = Time.time;
+                    while (Time.time - t0 < .3f || (s == 2 && gd.State != HeistGuard.Mode.Chase && Time.time - t0 < 2)) yield return null;
+                    gd.enabled = false; HidePlayer();
+                    yield return null; // o brilho final é posto no LateUpdate (GuardStatusLight), depois da cor do HeistGuard
+                    var want = s == 0 ? patrolColor : s == 1 ? Color.yellow : Color.red;
+                    var c = gd.indicator.material.color; var cb = back.material.color;
+                    float glow = gd.indicator.material.GetColor("_EmissionColor").maxColorComponent, glowBack = back.material.GetColor("_EmissionColor").maxColorComponent;
+                    bool ok = ((Vector4)(c - want)).magnitude < .01f && ((Vector4)(cb - c)).magnitude < .001f && glow > want.maxColorComponent && Mathf.Abs(glow - glowBack) < .001f
+                        && gd.indicator.material.IsKeywordEnabled("_EMISSION") && back.material.IsKeywordEnabled("_EMISSION");
+                    same &= ok;
+                    seen.Add(gd.State + " " + ColorUtility.ToHtmlStringRGB(c) + (ok ? "" : " (costas " + ColorUtility.ToHtmlStringRGB(cb) + ", brilho " + glow.ToString("0.00") + ")"));
+                }
+                gd.ResetGuard(GuardSpot);
+                Check(same, "Indicador " + who + ": mesmas cores por estado nas duas luzes, com brilho proprio (" + string.Join(", ", seen) + ")");
+            }
+        }
     }
 
     // ---------- O mesmo cenário com e sem animações ----------

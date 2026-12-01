@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Joints
+    second: {fileID: 2100000, guid: 344781da1d97c024daba14e368c2d9fa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Main
     second: {fileID: 2100000, guid: 63a256c092aedf248a53dcb40411fb0c, type: 2}
   materials:

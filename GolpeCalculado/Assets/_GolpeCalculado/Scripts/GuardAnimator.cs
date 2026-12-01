@@ -27,6 +27,9 @@ namespace GolpeCalculado
         float speed;
         float lookWeight;
 
+        // Ângulo (graus, à volta do eixo vertical) para onde a cabeça está virada em relação ao corpo, ao olhar à volta.
+        public float LookYaw { get; private set; }
+
         void Awake()
         {
             guard = GetComponent<HeistGuard>();
@@ -78,9 +81,11 @@ namespace GolpeCalculado
         // Depois do Animator: roda o pescoço e a cabeça para os lados durante a procura.
         void LateUpdate()
         {
+            LookYaw = 0;
             if (lookWeight <= 0 || head == null)
                 return;
             float angle = Mathf.Sin(Time.time * lookFrequency * 2 * Mathf.PI) * lookAngle * lookWeight;
+            LookYaw = angle;
             if (neck != null)
             {
                 neck.rotation = Quaternion.AngleAxis(angle * .4f, transform.up) * neck.rotation;

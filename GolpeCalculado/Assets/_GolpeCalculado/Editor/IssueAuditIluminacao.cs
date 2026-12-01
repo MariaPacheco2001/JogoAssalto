@@ -135,20 +135,29 @@ public sealed partial class IssueAuditProbe
         Check(inside && midway && outside && ambience.blendSeconds == 1 && ambience.exterior.moonIntensity > ambience.interior.moonIntensity,
             "Iluminacao: exterior com mais luz que o interior e troca gradual de 1 s ao passar a porta");
 
-        // Lanternas: uma por vigilante, só visuais, a apontar para onde o vigilante olha.
+        // Lanternas: modelo na mão direita (sem colisor, com lâmpada a brilhar) e feixe estável para onde o vigilante olha.
         var guards = FindObjectsByType<HeistGuard>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        yield return null;
         bool torches = guards.Length == 2 && guards.All(gd =>
         {
-            var l = gd.GetComponentsInChildren<Light>(true).FirstOrDefault();
-            return l != null && l.type == LightType.Spot && l.shadows == LightShadows.None && Mathf.Abs(l.spotAngle - 70) < .1f && Mathf.Abs(l.range - 12) < .1f
-                && l.GetComponentsInChildren<Collider>(true).Length == 0 && Vector3.Angle(Vector3.ProjectOnPlane(l.transform.forward, Vector3.up), gd.transform.forward) < 1;
+            var t = gd.GetComponent<GuardTorch>();
+            var hand = gd.GetComponent<GuardAnimator>().animator.GetBoneTransform(HumanBodyBones.RightHand);
+            var l = t != null ? t.beam : null;
+            return l != null && gd.GetComponentsInChildren<Light>(true).Length == 1 && l.type == LightType.Spot && l.shadows == LightShadows.None
+                && Mathf.Abs(l.spotAngle - 70) < .1f && Mathf.Abs(l.range - 18) < .1f
+                && t.tip != null && t.tip.IsChildOf(hand) && t.tip.parent.GetComponentsInChildren<Collider>(true).Length == 0
+                && t.tip.parent.GetComponentsInChildren<Renderer>().Any(r => r.sharedMaterial.IsKeywordEnabled("_EMISSION") && r.sharedMaterial.GetColor("_EmissionColor").maxColorComponent > 4)
+                && Vector3.Distance(l.transform.position, t.tip.position) < .01f;
         });
         float vision = g.guard.visionRange, angle = g.guard.visionAngle;
+        var torch = g.guard.GetComponent<GuardTorch>();
         g.guard.transform.Rotate(0, 90, 0);
-        var torch = g.guard.GetComponentInChildren<Light>();
-        bool follows = Vector3.Angle(Vector3.ProjectOnPlane(torch.transform.forward, Vector3.up), g.guard.transform.forward) < 1;
-        Check(torches && follows && g.guard.visionRange == vision && g.guard.visionAngle == angle,
-            "Iluminacao: cada vigilante tem lanterna (spot 70 graus, 12 m, sem sombras, sem colisor) que roda com o olhar; visao igual");
+        yield return null;
+        bool smooth = Vector3.Angle(Vector3.ProjectOnPlane(torch.beam.transform.forward, Vector3.up), g.guard.transform.forward) > 3;
+        yield return new WaitForSeconds(1);
+        bool follows = Vector3.Angle(Vector3.ProjectOnPlane(torch.beam.transform.forward, Vector3.up), g.guard.transform.forward) < 1;
+        Check(torches && smooth && follows && g.guard.visionRange == vision && g.guard.visionAngle == angle,
+            "Iluminacao: cada vigilante tem lanterna na mao direita (lampada emissiva, sem colisor) e feixe de 70 graus e 18 m, sem sombras, que segue o olhar suavizado; visao igual");
 
         // Textos: singular no Fácil, plural no Normal e no Difícil.
         string[] expected = { "e o vigilante estão ligados", "e os vigilantes estão ligados", "e os vigilantes estão ligados" };

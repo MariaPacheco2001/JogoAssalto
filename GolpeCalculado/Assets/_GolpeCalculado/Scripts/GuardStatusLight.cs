@@ -13,7 +13,8 @@ namespace GolpeCalculado
         static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
 
         [Tooltip("Outras luzes que repetem a cor do indicador do HeistGuard (a luz de costas).")] public Renderer[] copies;
-        [Tooltip("Intensidade do brilho próprio (multiplica a cor).")] public float emission = 1.6f;
+        [Tooltip("Brilho próprio: valor do canal mais forte da emissão (acima de 1,15 o bloom faz um pequeno halo).")] public float emission = 2.2f;
+        [Tooltip("Saturação extra só no brilho, para a cor não ficar esbranquiçada quando brilha (a cor da luz não muda).")] public float glowSaturation = 1.4f;
 
         HeistGuard guard;
 
@@ -31,12 +32,19 @@ namespace GolpeCalculado
                         Apply(r, color);
         }
 
+        // Mesma cor (mesmo tom), mais saturada e com o canal mais forte em emission.
+        Color GlowColor(Color color)
+        {
+            Color.RGBToHSV(color, out float h, out float s, out float v);
+            return v <= 0 ? Color.black : Color.HSVToRGB(h, Mathf.Min(1, s * glowSaturation), 1) * emission;
+        }
+
         void Apply(Renderer r, Color color)
         {
             var material = r.material;
             material.color = color;
             if (material.HasProperty(EmissionColor))
-                material.SetColor(EmissionColor, color * emission);
+                material.SetColor(EmissionColor, GlowColor(color));
         }
     }
 }

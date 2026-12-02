@@ -29,7 +29,10 @@ Equipa: Rita e Maria. Plataforma e motor: Unity.
 - Texturas (tijolo, betão, asfalto, madeira, chapa): ambientCG, licença CC0. Ficheiros em `Art/Texturas/`.
 - Efeitos sonoros: Pixabay, licença Pixabay. Ficheiros em `Audio/Efeitos/`.
 - Carrinha: Kenney (kenney.nl), Car Kit, CC0. Ficheiros em `Modelos/Carrinha/`.
+- Caixas, cones e pneus da decoração do armazém: Kenney (kenney.nl), Car Kit, CC0. Ficheiros em `Modelos/Adereços Kenney/`.
 - Vigilante (personagem e animações): Quaternius (quaternius.com), Universal Animation Library, CC0. Ficheiro em `Modelos/Vigilante/`.
-- Restantes modelos e controladores construídos dentro do projeto; nenhum pacote da Asset Store importado.
+- Restantes modelos e controladores construídos dentro do projeto (incluindo o empilhador, as paletes, os barris e as texturas geradas da decoração); nenhum pacote da Asset Store importado.
+
+A lista completa, com o que foi gerado no projeto, está em [Creditos.md](Creditos.md).
 
 As licenças dos pacotes Unity permanecem nos respetivos pacotes.

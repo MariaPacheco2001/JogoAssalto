@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Blocos pintados
+  m_Shader: {fileID: 4800000, guid: 6a5c6d92cfc5ff248a25659a7abba37c, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _HighBump:
+        m_Texture: {fileID: 2800000, guid: 959f8cebf5625104fb0abfe8dbf19e30, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HighTex:
+        m_Texture: {fileID: 2800000, guid: 3d4070437cbc83743bf5f588aeee1d05, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LowBump:
+        m_Texture: {fileID: 2800000, guid: 959f8cebf5625104fb0abfe8dbf19e30, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LowTex:
+        m_Texture: {fileID: 2800000, guid: 3d4070437cbc83743bf5f588aeee1d05, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Blend: 6
+    - _BumpScale: 0.45
+    - _HighGloss: 0.12
+    - _HighMetal: 0
+    - _HighRotate: 0
+    - _HighTile: 1.6
+    - _LowGloss: 0.18
+    - _LowMetal: 0
+    - _LowTile: 1.6
+    - _SplitHeight: 1.2
+    - _SplitLine: 0.08
+    m_Colors:
+    - _HighColor: {r: 0.68, g: 0.69, b: 0.68, a: 1}
+    - _LineColor: {r: 0.2, g: 0.32, b: 0.45, a: 1}
+    - _LowColor: {r: 0.42, g: 0.45, b: 0.48, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

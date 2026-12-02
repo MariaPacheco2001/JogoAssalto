@@ -43,7 +43,8 @@ public static class IssueAudit
 // os de previsibilidade (mesmo estimulo repetido 5 vezes) em IssueAuditPrevisibilidade.cs
 // os dos minijogos do fusivel e do cabo das camaras em IssueAuditMinijogos.cs
 // os da iluminacao noturna (circuitos, farois, qualidade e brilho) em IssueAuditIluminacao.cs
-// e os das animacoes de estado e passos dos vigilantes (com o percurso igual com e sem animacoes) em IssueAuditAnimacoes.cs.
+// os das animacoes de estado e passos dos vigilantes (com o percurso igual com e sem animacoes) em IssueAuditAnimacoes.cs
+// e os da decoracao do armazem (sem colisores no teto e paredes, NavMesh, caminhos e linhas de visao iguais) em IssueAuditCenario.cs.
 public sealed partial class IssueAuditProbe : MonoBehaviour
 {
     HeistGame g;
@@ -513,6 +514,7 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
         yield return Minigames();
         yield return Lighting();
         yield return Animations();
+        yield return Scenery();
         g.ClearProgress();
         var args=Environment.GetCommandLineArgs();int index=Array.IndexOf(args,"-issueAudit");
         File.WriteAllLines(args[index+1],results);

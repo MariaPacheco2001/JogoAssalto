@@ -60,6 +60,7 @@ namespace GolpeCalculado
 
         void LateUpdate()
         {
+            UpdateCarriedCase();
             if (ui.hud == null)
                 return;
 

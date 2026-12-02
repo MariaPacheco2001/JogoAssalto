@@ -528,6 +528,7 @@ namespace GolpeCalculado
             caseItem.transform.SetParent(player.view.transform, false);
             caseItem.transform.localPosition = CarriedCaseOffset;
             caseItem.transform.localRotation = Quaternion.identity;
+            caseSettled = false;
             player.SpeedMultiplier = carrySpeedMultiplier;
         }
 
@@ -582,9 +583,17 @@ namespace GolpeCalculado
                 return false;
             }
 
+            Vector3 spot = hit.point + Vector3.up * .23f;
+            Quaternion rotation = Quaternion.Euler(0, player.transform.eulerAngles.y, 0);
+            if (!CaseSpotFree(from, spot, rotation))
+            {
+                Say("Sem espaço para pousar a mala.");
+                return false;
+            }
+
             caseItem.transform.SetParent(null);
-            caseItem.transform.position = hit.point + Vector3.up * .23f;
-            caseItem.transform.rotation = Quaternion.Euler(0, player.transform.eulerAngles.y, 0);
+            caseItem.transform.position = spot;
+            caseItem.transform.rotation = rotation;
             caseItem.GetComponent<Collider>().enabled = true;
             CarryingCase = false;
             player.SpeedMultiplier = 1;

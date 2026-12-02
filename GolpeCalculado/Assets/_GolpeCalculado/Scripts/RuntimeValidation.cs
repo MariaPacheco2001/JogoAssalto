@@ -109,6 +109,8 @@ namespace GolpeCalculado
             yield return new WaitForFixedUpdate(); Check(!s.TryExit() && v.Occupied,"Duas saídas bloqueadas mantêm condutor seguro");
             foreach(var b in blocks) Destroy(b); yield return null;
             Check(s.TryExit(),"Saída recupera após remoção dos obstáculos");
+            var texts=WorldTextProbe.All(); var textProblems=WorldTextProbe.Problems(texts);
+            Check(texts.Length==3 && textProblems.Count==0,"Os "+texts.Length+" textos do mundo leem-se pela frente e não se veem por trás nem através de uma parede"+(textProblems.Count>0?": "+string.Join("; ",textProblems):""));
             Directory.CreateDirectory(Path.GetDirectoryName(path)); File.WriteAllLines(path,results);
             p.Teleport(new Vector3(-4,.1f,31),Quaternion.Euler(0,53,0));
             Capture(p.view,"-estacionamento");

@@ -4,7 +4,9 @@ Shader "GolpeCalculado/WorldText"
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" }
-        Lighting Off Cull Off ZWrite Off ZTest LEqual
+        // Cull Back: o texto só se vê pela frente (por trás aparecia ao contrário).
+        // ZTest LEqual: nunca aparece através das paredes.
+        Lighting Off Cull Back ZWrite Off ZTest LEqual
         Blend SrcAlpha OneMinusSrcAlpha
         Pass
         {

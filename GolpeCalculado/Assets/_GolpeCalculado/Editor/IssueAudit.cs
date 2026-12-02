@@ -515,6 +515,7 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
         yield return Lighting();
         yield return Animations();
         yield return Scenery();
+        yield return WorldTexts();
         g.ClearProgress();
         var args=Environment.GetCommandLineArgs();int index=Array.IndexOf(args,"-issueAudit");
         File.WriteAllLines(args[index+1],results);

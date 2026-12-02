@@ -2774,6 +2774,7 @@ GameObject:
   - component: {fileID: 515247133}
   - component: {fileID: 515247132}
   - component: {fileID: 515247131}
+  - component: {fileID: 515247134}
   m_Layer: 0
   m_Name: 'CARGAS
 
@@ -2871,6 +2872,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &515247134
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 515247130}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e15fc9866dfafd4f89d6dee2774bcd1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GolpeCalculado.WorldText
+  template: {fileID: 2100000, guid: ce9ded3611bd7ac4984687476a2d3c35, type: 2}
 --- !u!1 &536154704
 GameObject:
   m_ObjectHideFlags: 0
@@ -4325,6 +4339,7 @@ GameObject:
   - component: {fileID: 728146603}
   - component: {fileID: 728146602}
   - component: {fileID: 728146601}
+  - component: {fileID: 728146604}
   m_Layer: 0
   m_Name: "P\xC1TIO 01"
   m_TagString: Untagged
@@ -4418,6 +4433,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &728146604
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 728146600}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e15fc9866dfafd4f89d6dee2774bcd1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GolpeCalculado.WorldText
+  template: {fileID: 2100000, guid: ce9ded3611bd7ac4984687476a2d3c35, type: 2}
 --- !u!1 &766818087
 GameObject:
   m_ObjectHideFlags: 0
@@ -8114,6 +8142,7 @@ GameObject:
   - component: {fileID: 1166063210}
   - component: {fileID: 1166063209}
   - component: {fileID: 1166063208}
+  - component: {fileID: 1166063211}
   m_Layer: 0
   m_Name: "LOG\xCDSTICA  /  B"
   m_TagString: Untagged
@@ -8207,6 +8236,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1166063211
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1166063207}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e15fc9866dfafd4f89d6dee2774bcd1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GolpeCalculado.WorldText
+  template: {fileID: 2100000, guid: ce9ded3611bd7ac4984687476a2d3c35, type: 2}
 --- !u!4 &1205773597
 Transform:
   m_ObjectHideFlags: 0

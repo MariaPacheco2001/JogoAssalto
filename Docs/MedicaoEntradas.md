@@ -16,7 +16,11 @@ Ferramenta: `GolpeCalculado/Assets/_GolpeCalculado/Editor/MedicaoEntradas.cs` (m
 
 ## Nota para o GDD
 
-A porta de serviço elimina o ruído da entrada à custa de tempo e esperas; no interior o caminho é comum às duas entradas e a discrição depende do uso dos quadros, das distrações e da postura, que o jogador automático não usa.
+A porta de serviço elimina o ruído da entrada à custa de tempo e esperas. Com as três coberturas (vestiário, Corredor B e Oficina C), passou a ser discreta também no interior para quem joga com cautela: agachado atrás delas, o jogador espera que o vigilante passe e só depois avança. No Normal, o modo cauteloso da medição, que agora usa as coberturas e a postura agachada, foi visto em 4 de 16 execuções (antes 16 de 16). Em 3 dessas 4, foi visto pela primeira vez ainda no pátio. O preço é o tempo: 176,6 s em média até instalar o fusível, contra 68,2 s antes.
+
+O portão de cargas continua a ser a rota rápida e barulhenta: 55,1 s a andar sem esperas, o ruído atrai um vigilante em 10 de 16 execuções e o jogador é visto em todas, mesmo quando usa as coberturas. Quem avança sem esperar também é visto em todas as execuções pela porta de serviço.
+
+O jogador automático continua a não usar os quadros nem as distrações, por isso a medição não mostra o efeito deles na discrição. A descida junta o efeito das coberturas e o da nova forma de esperar, que não foram medidos em separado.
 
 ## Com três coberturas no caminho interior da porta de serviço — 2026-12-02
 

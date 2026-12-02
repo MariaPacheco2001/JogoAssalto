@@ -18,7 +18,10 @@ using UnityEngine.AI;
 //   cauteloso: no início de cada troço (num canto do caminho) espera enquanto VÊ um vigilante (linha de vista até ele) ao
 //              alcance de deteção do nível e virado para si ou para algum ponto do troço; depois faz o troço sem parar
 //              (16 momentos das rondas). Só usa o que um jogador veria: não sabe onde estão os vigilantes que não vê.
-//              Cada espera dura no máximo 60 s.
+//              Cada espera dura no máximo 60 s. Com as coberturas ("Ambiente da missão/Coberturas"), nas duas entradas:
+//              passa pelas que ficam perto do caminho, agacha-se e só avança depois de ver o vigilante passar e afastar-se
+//              (ou, num troço curto, quando nenhum vigilante à vista está virado para ele); se um troço estiver à vista,
+//              volta à cobertura mais próxima. Agachado, vê a partir de 0,9 m. Cada espera numa cobertura dura no máximo 90 s.
 // Uso: Unity.exe -batchmode -projectPath <cópia> -executeMethod MedicaoEntradas.Run -medicao <ficheiro.txt> [-entrada portao|servico] -logFile <log>
 [InitializeOnLoad]
 public static class MedicaoEntradas
@@ -53,6 +56,9 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
     const float Lap = 96;
     const float Timeout = 600;
     const float MaxWait = 60;
+    // Coberturas: espera máxima (a volta do vigilante 1 dura cerca de 70 s), desvio aceite para passar por uma, comprimento de um
+    // troço curto e segundos seguidos sem um vigilante virado para o troço antes de avançar.
+    const float MaxCoverWait = 90, MaxDetour = 14, ShortLeg = 12, ClearFor = 6;
 
     HeistGame g;
     readonly List<string> lines = new List<string>();
@@ -71,6 +77,8 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
         public int seenOutside;
     }
 
+    Vector3[] covers = new Vector3[0];
+
     HeistItem Item(string id) => g.Items.First(i => i.id == id);
 
     IEnumerator Start()
@@ -79,6 +87,8 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
         g = FindFirstObjectByType<HeistGame>();
         g.TestMode = true; g.player.ExternalInput = true; g.van.ExternalInput = true;
         Time.captureDeltaTime = 1f / 50;
+        var coverRoot = GameObject.Find("Ambiente da missão/Coberturas");
+        if (coverRoot != null) covers = coverRoot.transform.Cast<Transform>().Select(c => c.Find("Ponto de espera").position).ToArray();
         var runs = new List<Run>();
         // -entrada portao | servico mede só uma das entradas (por omissão, as duas).
         var argv = Environment.GetCommandLineArgs();
@@ -105,7 +115,7 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
 
         lines.Add("");
         lines.Add("Resumo: Normal, 2 vigilantes, 16 execucoes por entrada e modo. Direto = 8 momentos x andar/correr; cauteloso = 16 momentos, a andar.");
-        lines.Add("Cauteloso: no inicio de cada troco espera enquanto ve um vigilante (linha de vista) ao alcance e virado para si ou para o troco; depois faz o troco sem parar; esperas de 60 s no maximo.");
+        lines.Add("Cauteloso: no inicio de cada troco espera enquanto ve um vigilante (linha de vista) ao alcance e virado para si ou para o troco; depois faz o troco sem parar; esperas de 60 s no maximo. Agacha-se nas coberturas perto do caminho e avanca depois de ver o vigilante afastar-se; 90 s no maximo por cobertura.");
         lines.Add("\"Visto antes de entrar\" conta so o caminho no patio ate abrir o portao ou a porta de servico; o resto (fusivel, escritorio, tomada) e comum as duas entradas.");
         lines.Add("");
         lines.Add("| Entrada | Modo | Apanhar o fusivel | Instalar o fusivel | Ruido atraiu um vigilante | Visto (execucoes) | Visto antes de entrar | Visto pelo V1 / V2 (execucoes) | Esperas (total / tempo) |");
@@ -181,7 +191,7 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
             if (id == "fuse" && g.Has("fuse")) run.pickup = Time.time - t0;
             if (id == "socket" && g.VaultPower) run.install = Time.time - t0;
         }
-        g.player.MoveInput = Vector2.zero; g.player.RunInput = false;
+        g.player.MoveInput = Vector2.zero; g.player.RunInput = false; g.player.CrouchInput = false;
         run.noiseAlerts = g.NoiseAlerts - noise0;
     }
 
@@ -215,7 +225,7 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
 
     bool ThreatTo(Vector3 next)
     {
-        Vector3 eye = g.player.transform.position + Vector3.up * 1.6f;
+        Vector3 eye = g.player.transform.position + Vector3.up * (g.player.IsCrouching ? .9f : 1.6f);
         foreach (var guard in g.Guards)
         {
             if (guard.State == HeistGuard.Mode.Chase) continue;
@@ -258,11 +268,84 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
         return best < float.MaxValue;
     }
 
-    // Segue o caminho do NavMesh até ao objeto. No modo cauteloso pára enquanto vê um vigilante perigoso (60 s no máximo por espera).
+    static float PathLength(Vector3 a, Vector3 b, out Vector3[] corners)
+    {
+        corners = new Vector3[0];
+        var path = new NavMeshPath();
+        if (!NavMesh.SamplePosition(a, out var from, 2, NavMesh.AllAreas) || !NavMesh.SamplePosition(b, out var to, 2, NavMesh.AllAreas)
+            || !NavMesh.CalculatePath(from.position, to.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete) return float.MaxValue;
+        corners = path.corners;
+        float length = 0;
+        for (int i = 1; i < corners.Length; i++) length += Vector3.Distance(corners[i - 1], corners[i]);
+        return length;
+    }
+
+    static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
+
+    // Vai até ao objeto. No modo cauteloso, dentro do armazém, passa pelas coberturas que ficam perto do caminho.
     IEnumerator WalkTo(Run run, HeistItem target, float t0, Action<bool> done, Dictionary<HeistGuard, bool> chasing)
     {
         if (!Approach(target, out var goal)) { Debug.LogWarning("MEDICAO sem caminho para " + target.id); done(false); yield break; }
-        bool careful = run.mode == "cauteloso";
+        var stops = new List<Vector3>();
+        if (run.mode == "cauteloso" && run.inside)
+        {
+            Vector3 p = g.player.transform.position;
+            float direct = PathLength(p, goal, out _);
+            stops = covers.Where(c => Flat(c, p) > 1).Select(c => (c, first: PathLength(p, c, out _), rest: PathLength(c, goal, out _)))
+                .Where(x => x.first + x.rest - direct < MaxDetour).OrderBy(x => x.first).Select(x => x.c).ToList();
+        }
+        stops.Add(goal);
+        for (int i = 0; i < stops.Count; i++)
+        {
+            bool reached = false, cover = i < stops.Count - 1;
+            yield return WalkPoint(run, stops[i], t0, ok => reached = ok, chasing, cover ? .12f : .35f);
+            if (!reached) { done(false); yield break; }
+            if (cover) yield return WaitAtCover(run, stops[i + 1], chasing);
+        }
+        done(true);
+    }
+
+    // Agachado atrás da cobertura: espera até ver um vigilante passar e afastar-se do troço seguinte, só com o que vê por cima dela.
+    IEnumerator WaitAtCover(Run run, Vector3 next, Dictionary<HeistGuard, bool> chasing)
+    {
+        g.player.MoveInput = Vector2.zero; g.player.CrouchInput = true;
+        float length = PathLength(g.player.transform.position, next, out var corners), walked = 0;
+        var leg = new List<Vector3> { g.player.transform.position };
+        for (int i = 1; i < corners.Length && walked < 14; i++)
+        {
+            float part = Vector3.Distance(corners[i - 1], corners[i]);
+            for (float d = 0; d < part && walked < 14; d++, walked++) leg.Add(Vector3.Lerp(corners[i - 1], corners[i], d / part));
+        }
+        float start = Time.time, clearFor = 0;
+        bool sighted = false, shortLeg = length < ShortLeg;
+        while (Time.time - start < MaxCoverWait)
+        {
+            CountSightings(run, chasing);
+            yield return null;
+            foreach (var guard in g.Guards)
+                // Um vigilante junto a uma porta da rua está a sair ou a entrar: não diz nada sobre quem ficou cá dentro.
+                if (InSight(guard)) sighted = !new[] { "serviceDoor", "loadingDoor" }.Any(id => Flat(guard.transform.position, Item(id).transform.position) < 5);
+            clearFor = leg.Any(ThreatTo) || !shortLeg && !sighted ? 0 : clearFor + Time.deltaTime;
+            if (clearFor >= (shortLeg ? 1 : ClearFor)) break;
+        }
+        run.waits++; run.waitTime += Time.time - start;
+        g.player.CrouchInput = false;
+    }
+
+    // O jogador vê a cabeça deste vigilante (linha de vista dos olhos, de pé ou agachado).
+    bool InSight(HeistGuard guard)
+    {
+        Vector3 eye = g.player.transform.position + Vector3.up * (g.player.IsCrouching ? .9f : 1.6f), head = guard.transform.position + Vector3.up * 1.6f;
+        return Vector3.Distance(eye, head) <= 45 && (!Physics.Linecast(eye, head, out var hit, ~0, QueryTriggerInteraction.Ignore)
+            || hit.transform.IsChildOf(guard.transform) || hit.transform.IsChildOf(g.player.transform));
+    }
+
+    // Segue o caminho do NavMesh até ao ponto. No modo cauteloso pára enquanto vê um vigilante perigoso (60 s no máximo por espera)
+    // ou, se houver uma cobertura a menos de 12 m, vai esconder-se lá.
+    IEnumerator WalkPoint(Run run, Vector3 goal, float t0, Action<bool> done, Dictionary<HeistGuard, bool> chasing, float tolerance, bool look = true)
+    {
+        int retreats = 0;
+        bool careful = look && run.mode == "cauteloso";
         var path = new NavMeshPath();
         float nextPath = 0, lastProgress = Time.time, waitStart = -1;
         Vector3 legAim = new Vector3(float.MaxValue, 0, 0);
@@ -271,7 +354,7 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
         while (Time.time - t0 < Timeout)
         {
             Vector3 p = g.player.transform.position;
-            if (Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(goal.x, 0, goal.z)) < .35f) { waitStart = EndWait(run, waitStart); done(true); yield break; }
+            if (Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(goal.x, 0, goal.z)) < tolerance) { waitStart = EndWait(run, waitStart); done(true); yield break; }
             if (Time.time > nextPath)
             {
                 nextPath = Time.time + .5f;
@@ -288,6 +371,18 @@ public sealed class MedicaoEntradasBot : MonoBehaviour
             if (careful && (newLeg || waitStart >= 0))
             {
                 hold = ThreatInSight(aim);
+                if (hold && waitStart < 0 && run.inside && retreats < 3)
+                {
+                    var near = covers.Where(c => Flat(c, goal) > 1 && Flat(c, p) > 1).Select(c => (c, d: PathLength(p, c, out _))).Where(x => x.d < ShortLeg).OrderBy(x => x.d).ToList();
+                    if (near.Count > 0)
+                    {
+                        retreats++;
+                        yield return WalkPoint(run, near[0].c, t0, _ => { }, chasing, .12f, false);
+                        yield return WaitAtCover(run, goal, chasing);
+                        nextPath = 0; legAim = new Vector3(float.MaxValue, 0, 0); lastProgress = Time.time;
+                        continue;
+                    }
+                }
                 if (hold && waitStart < 0) { waitStart = Time.time; run.waits++; }
                 if (hold && Time.time - waitStart >= MaxWait) hold = false;
                 if (!hold) waitStart = EndWait(run, waitStart);

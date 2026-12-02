@@ -11,11 +11,36 @@ Ferramenta: `GolpeCalculado/Assets/_GolpeCalculado/Editor/MedicaoEntradas.cs` (m
   - **Direto:** anda sem esperar (8 momentos × andar e correr).
   - **Cauteloso:** a andar (16 momentos). No início de cada troço espera enquanto **vê** um vigilante (linha de vista até ele) ao alcance de deteção do nível e virado para si ou para o troço; depois faz o troço sem parar. Só usa o que um jogador veria. Cada espera dura no máximo 60 s.
 - "Visto antes de entrar" conta só o caminho no pátio até abrir o portão ou a porta de serviço.
-- O jogador automático não se esconde nem foge quando é visto (modo de teste, sem captura).
+  - **Cauteloso com coberturas (desde 2026-12-02, nas duas entradas):** dentro do armazém passa pelas coberturas que ficam perto do caminho (desvio até 14 m), agacha-se e só avança depois de ver um vigilante e de 6 s seguidos sem nenhum virado para si ou para o troço (num troço com menos de 12 m basta 1 s). Se um troço estiver à vista de um vigilante, esconde-se na cobertura mais próxima, se houver uma a menos de 12 m. Agachado vê a partir de 0,9 m. Cada espera numa cobertura dura no máximo 90 s.
+- O jogador automático não foge quando é visto (modo de teste, sem captura).
 
 ## Nota para o GDD
 
 A porta de serviço elimina o ruído da entrada à custa de tempo e esperas; no interior o caminho é comum às duas entradas e a discrição depende do uso dos quadros, das distrações e da postura, que o jogador automático não usa.
+
+## Com três coberturas no caminho interior da porta de serviço — 2026-12-02
+
+Três pilhas de paletes com caixas, com 0,88 m de altura, em "Ambiente da missão/Coberturas": vestiário (12,6; 56,5), Corredor B (31,1; 22,8) e Oficina C (47,4; 3,3). As coordenadas são as do ponto onde o jogador espera agachado.
+
+| Entrada | Modo | Apanhar o fusivel | Instalar o fusivel | Ruido atraiu um vigilante | Visto (execucoes) | Visto antes de entrar | Visto pelo V1 / V2 (execucoes) | Esperas (total / tempo) |
+|---|---|---|---|---|---|---|---|---|
+| Portao de cargas | direto | 22,6 s (22,6-22,6) a andar; 14,4 s (14,4-14,4) a correr | 55,1 s (55,1-55,1) a andar; 34,8 s (34,8-34,8) a correr | 10/16 (12 vezes) | 16/16 (28 vezes) | 0/16 | 16 / 4 | 0 / 0 s |
+| Portao de cargas | cauteloso | 27,2 s (26,2-31,7) | 114,9 s (93,2-155,1) | 10/16 (11 vezes) | 16/16 (63 vezes) | 0/16 | 16 / 11 | 92 / 734 s |
+| Porta de servico | direto | 46,4 s (46,4-46,4) a andar; 29,1 s (29,1-29,1) a correr | 63,9 s (63,9-63,9) a andar; 40,3 s (40,3-40,3) a correr | 4/16 (7 vezes) | 16/16 (50 vezes) | 4/16 | 16 / 4 | 0 / 0 s |
+| Porta de servico | cauteloso | 113,3 s (69,2-147,0) | 176,6 s (130,4-211,7) | 0/16 (0 vezes) | 4/16 (8 vezes) | 3/16 | 1 / 3 | 114 / 1575 s |
+
+Antes → depois (antes = tabela de 2026-12-01, abaixo, sem coberturas; o modo cauteloso de antes não sabia usá-las):
+
+| Entrada | Modo | Apanhar | Instalar | Ruído atraiu | Visto | Visto antes de entrar | Visto por V1 / V2 |
+|---|---|---|---|---|---|---|---|
+| Portão de cargas | direto | igual | igual | 10/16 → 10/16 | 16/16 (28) → 16/16 (28) | 0/16 → 0/16 | 16/4 → 16/4 |
+| Portão de cargas | cauteloso | 23,0 → 27,2 s | 55,6 → 114,9 s | 10/16 → 10/16 | 16/16 (25) → 16/16 (63) | 0/16 → 0/16 | 16/3 → 16/11 |
+| Porta de serviço | direto | 46,5 → 46,4 s | 64,0 → 63,9 s | 4/16 → 4/16 | 16/16 (41) → 16/16 (50) | 4/16 → 4/16 | 16/4 → 16/4 |
+| Porta de serviço | cauteloso | 50,4 → 113,3 s | 68,2 → 176,6 s | 0/16 → 0/16 | 16/16 (40) → 4/16 (8) | 3/16 → 3/16 | 16/3 → 1/3 |
+
+- A porta de serviço passa a ser discreta no interior para quem usa as coberturas e espera. Em três das quatro execuções em que foi visto, o jogador foi visto pela primeira vez ainda no pátio, pelo Vigilante 2; na outra, pelo Vigilante 1 logo depois de entrar, perto da porta de serviço.
+- O portão continua a ser o mais rápido e o único que atrai vigilantes com ruído no modo cauteloso, e é visto em todas as execuções. O modo cauteloso também usa as coberturas do interior depois de entrar por aí, e as esperas aumentaram o número de vezes que foi visto.
+- O jogador direto, que não usa as coberturas, continua a ser visto 16/16 pelas duas entradas.
 
 ## Antes e depois das animações de estado dos vigilantes — 2026-12-01
 

@@ -16,6 +16,7 @@ As licenças originais estão nos pacotes descarregados (`Assets_descarregados/k
 
 ## Feito no projeto
 
+- Música dos vídeos: original, criada para o projeto
 - **Shaders:** `Art/Triplanar.shader`, `Art/ChaoArmazem.shader` (chão do armazém com mapa de sujidade) e `Art/ParedeDuasFaixas.shader` (blocos em baixo e chapa ondulada ou blocos pintados em cima).
 - **Texturas geradas por código** a partir das texturas ambientCG ou de raiz, em `Art/Texturas/`:
   - blocos de betão e blocos pintados (`blocos-*`);

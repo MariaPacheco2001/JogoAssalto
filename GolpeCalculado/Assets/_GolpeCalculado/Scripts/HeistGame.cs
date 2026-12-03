@@ -768,6 +768,7 @@ namespace GolpeCalculado
         {
             if (Input.GetKeyDown(KeyCode.Escape))
                 Back();
+            UpdateRecordingMode();
             if (!Running)
                 return;
 

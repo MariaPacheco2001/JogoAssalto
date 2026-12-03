@@ -18,6 +18,23 @@ A cena `M01_MovimentoConducao` serve só para testar o movimento e a condução.
 | A pé | WASD andar; rato olhar; Shift correr; Ctrl agachar; Espaço saltar; E interagir; Q pousar mala; G lançar garrafa; J diário |
 | Carrinha | W acelerar; S travar e marcha-atrás; A/D direção; Shift travão; Espaço travão de mão; E sair (parada) |
 | Menus | Rato; Esc pausa/retoma |
+| Minijogos (Normal e Difícil) | Rato: arrastar o fusível, clicar na ponta do cabo; Esc fecha |
+| Gravação de vídeo | F10 esconde ou mostra a interface durante o jogo (não aparece nos menus nem fica nos checkpoints) |
+
+## Níveis
+
+| | Fácil | Normal | Difícil |
+| --- | --- | --- | --- |
+| Vigilantes | 1 | 2 | 2 |
+| Visão (vigilante 1 / 2) | 12 m | 15 / 12 m | 18 / 18 m |
+| Reação a uma falha elétrica | 3 s | 2 s | 1 s |
+| Aviso das câmaras | 1,2 s | 0,7 s | 0,4 s |
+| Perseguição (vigilante 1 / 2) | 3,8 m/s | 4,3 / 3,8 m/s | 4,8 / 4,8 m/s |
+| Minijogos | não | sim | sim |
+| Mapa do diário | completo | a revelar | a revelar |
+| Ligações a descobrir | 7 | 9 | 11 |
+
+No Difícil os vigilantes também falam por rádio e reparam as câmaras cortadas.
 
 ## Onde está cada coisa
 
@@ -37,7 +54,7 @@ O código (`Assets/_GolpeCalculado/Scripts`) fica só com os sistemas do jogo: v
 
 ## Builds
 
-File > Build Profiles > Windows, com a M02 em primeiro lugar, ou o menu Golpe Calculado > Build Windows (missão), que grava em `Builds/AssaltoWindows`. Copiar a pasta inteira. A build macOS está descrita em [Docs/MacOS.md](Docs/MacOS.md) e ainda não foi testada num Mac.
+File > Build Profiles > Windows, com a M02 em primeiro lugar, ou o menu Golpe Calculado > Build Windows (missão), que grava em `Builds/AssaltoWindows`. Copiar a pasta inteira. Para a build macOS: instalar o módulo **Mac Build Support (Mono)**, fechar o editor e correr `ReleaseBuilder.BuildMac` com `-buildTarget OSXUniversal`; está descrita em [Docs/MacOS.md](Docs/MacOS.md) e ainda não foi testada num Mac.
 
 ## Testes automáticos
 
@@ -61,6 +78,7 @@ Unity.exe -batchmode -projectPath "CAMINHO/GolpeCalculado" -executeMethod Editor
 - Efeitos sonoros: [Pixabay](https://pixabay.com/sound-effects/) (licença Pixabay).
 - Carrinha: Kenney (kenney.nl), Car Kit, CC0.
 - Vigilante (personagem e animações): Quaternius (quaternius.com), Universal Animation Library, CC0.
+- Música dos vídeos: original, criada para o projeto.
 - Controladores e restante conteúdo feitos no projeto.
 
 ## Documentação

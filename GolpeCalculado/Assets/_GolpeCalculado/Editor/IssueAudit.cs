@@ -46,7 +46,8 @@ public static class IssueAudit
 // os das animacoes de estado e passos dos vigilantes (com o percurso igual com e sem animacoes) em IssueAuditAnimacoes.cs
 // os da decoracao do armazem (sem colisores no teto e paredes, NavMesh, caminhos e linhas de visao iguais) em IssueAuditCenario.cs
 // os das coberturas da porta de servico (agachado nao e visto, de pe e) em IssueAuditCoberturas.cs
-// e os da mala transportada (nunca atravessa nada, nem pousada) em IssueAuditMala.cs.
+// os da mala transportada (nunca atravessa nada, nem pousada) em IssueAuditMala.cs
+// e os do modo de gravacao (F10) em IssueAuditGravacao.cs.
 public sealed partial class IssueAuditProbe : MonoBehaviour
 {
     HeistGame g;
@@ -520,6 +521,7 @@ public sealed partial class IssueAuditProbe : MonoBehaviour
         yield return WorldTexts();
         yield return Covers();
         yield return CarriedCase();
+        yield return RecordingMode();
         g.ClearProgress();
         var args=Environment.GetCommandLineArgs();int index=Array.IndexOf(args,"-issueAudit");
         File.WriteAllLines(args[index+1],results);

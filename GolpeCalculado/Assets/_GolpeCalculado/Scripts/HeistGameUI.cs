@@ -71,9 +71,10 @@ namespace GolpeCalculado
             }
 
             bool playing = Current == Page.Play;
-            ui.hud.SetActive(playing);
+            bool hidden = playing && InterfaceHidden;
+            ui.hud.SetActive(playing && !hidden);
             ui.screens.SetActive(!playing);
-            string subtitleText = playing ? Subtitle : "";
+            string subtitleText = playing && !hidden ? Subtitle : "";
             ui.subtitlePanel.SetActive(subtitleText.Length > 0);
             ui.subtitle.text = subtitleText;
             if (playing)
@@ -91,7 +92,7 @@ namespace GolpeCalculado
                 RefreshMap();
             }
 
-            bool showMessage = Time.unscaledTime < messageUntil;
+            bool showMessage = !hidden && Time.unscaledTime < messageUntil;
             ui.messagePanel.SetActive(showMessage);
             if (showMessage)
                 ui.message.text = message;

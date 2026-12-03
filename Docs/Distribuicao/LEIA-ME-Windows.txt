@@ -1,92 +1,112 @@
-﻿GOLPE CALCULADO — RITA E MARIA
-Versão de teste para Windows 64 bits | 9 de outubro de 2026
+﻿GOLPE CALCULADO - Entrega final (D3)
+====================================
 
-COMO COMEÇAR — 3 PASSOS
+Data: dezembro de 2026
+Equipa: Ana Rita Silva (1211152) e Maria João Pacheco (1250535)
+Versão do Unity: 6000.6.5f1
 
-1. Clica com o botão direito no ficheiro ZIP e escolhe «Extrair Tudo...».
-   Escolhe uma pasta e clica em «Extrair».
+Jogo 3D na primeira pessoa, para um jogador. Recuperas a mala NC-17 num
+armazém vigiado e levas-la ao esconderijo onde começaste, descobrindo como
+os circuitos, as câmaras, o ruído e os vigilantes estão ligados.
 
-2. Abre a pasta extraída «Golpe Calculado» e faz duplo clique em
-   «GolpeCalculado.exe» (pode aparecer apenas como «GolpeCalculado»).
 
-3. No jogo, escolhe «Novo jogo» e depois «Começar o assalto».
+JOGAR (GolpeCalculado_Windows.zip)
+----------------------------------
+1. Extrair o ZIP inteiro para uma pasta (não correr de dentro do ZIP).
+2. Abrir GolpeCalculado.exe.
+3. Escolher "Novo jogo", o nível e "Começar o assalto".
 
-Não é preciso instalar Unity, criar conta ou aceder ao GitHub.
-O jogo funciona sem ligação à Internet. Usa teclado e rato.
-Extrai sempre o ZIP inteiro: o executável precisa das pastas e dos
-ficheiros que estão ao lado dele. Não o movas sozinho para outra pasta.
+Manter todos os ficheiros e pastas juntos: o executável sozinho não arranca.
+Se o Windows mostrar o aviso do SmartScreen, escolher "Mais informações" >
+"Executar mesmo assim". Requer Windows de 64 bits, teclado e rato.
+Não precisa de Internet nem do Unity.
 
-O TEU OBJETIVO
 
-Recupera a mala NC-17 num armazém vigiado, leva-a à traseira da carrinha
-e conduz de volta ao esconderijo onde começaste. Para concluir, para
-a carrinha no esconderijo com a mala carregada.
+ABRIR O PROJETO (GolpeCalculado_Projeto.zip)
+--------------------------------------------
+1. Instalar no Unity Hub exatamente o Unity 6000.6.5f1. Não aceitar
+   atualizações de versão.
+2. Extrair o ZIP e, no Unity Hub, usar Add e escolher a pasta
+   "GolpeCalculado". A primeira abertura demora mais, porque o Unity
+   volta a criar a pasta Library.
+3. Abrir Assets/_GolpeCalculado/Scenes/M02_AssaltoArmazem.unity e carregar
+   em Play.
 
-Observa os acessos, recolhe objetos e lê os documentos. O objetivo atual
-aparece no ecrã e a tecla J abre as pistas que já descobriste.
 
-CONTROLOS A PÉ
+FAZER AS BUILDS
+---------------
+Windows:
+- Menu "Golpe Calculado > Build Windows (missão)". O resultado fica em
+  Builds/AssaltoWindows, ao lado da pasta GolpeCalculado. Copiar a pasta
+  inteira.
+- Em alternativa, File > Build Profiles > Windows, com a cena M02 em
+  primeiro lugar.
 
-W / A / S / D     Andar
-Rato             Olhar
-Shift            Correr
-Ctrl (manter)    Agachar
-Espaço           Saltar
-E                Interagir: apanhar, ler, abrir, entrar na carrinha
-Q                Pousar a mala
-G                Lançar uma garrafa previamente recolhida
-J                Abrir o diário de pistas
-Esc              Abrir a pausa / retomar
+macOS:
+- Instalar no Unity Hub o módulo "Mac Build Support (Mono)".
+- Fechar o editor e correr, com os caminhos certos:
+    Unity.exe -batchmode -projectPath "CAMINHO/GolpeCalculado"
+      -buildTarget OSXUniversal -executeMethod ReleaseBuilder.BuildMac
+      -logFile "CAMINHO/mac-build.log"
+  (tudo na mesma linha). O resultado fica em
+  Builds/AssaltoMacOS/GolpeCalculado.app (Intel e Apple Silicon).
+- A versão macOS nunca foi testada num Mac e não faz parte desta entrega.
 
-Para interagir, aproxima-te e aponta para o objeto até aparecer o aviso.
-Para carregar a mala, leva-a à traseira da carrinha e prime E.
 
-CONTROLOS DA CARRINHA
+CONTROLOS
+---------
+A pé:
+  WASD ............ andar
+  Rato ............ olhar
+  Shift ........... correr (faz barulho)
+  Ctrl ............ agachar
+  Espaço .......... saltar
+  E ............... interagir
+  Q ............... pousar a mala
+  G ............... lançar garrafa
+  J ............... diário (objetivo, pistas e mapa)
+  Esc ............. pausa / retomar
 
-Espaço           Soltar / aplicar o travão de mão
-W                Acelerar
-S                Travar; depois de parar, fazer marcha-atrás
-A / D            Virar
-Shift            Travar
-E                Sair, com a carrinha parada e uma saída desimpedida
-Esc              Abrir a pausa / retomar
+Carrinha:
+  E ............... entrar / sair (sair só com a carrinha parada)
+  Espaço .......... travão de mão (soltar antes de arrancar)
+  W ............... acelerar
+  S ............... travar e marcha-atrás
+  A / D ........... virar
+  Shift ........... travar
 
-IMPORTANTE: ao entrar, prime Espaço para soltar o travão de mão.
+Minijogos (Normal e Difícil): arrastar o fusível com o rato; clicar na
+ponta do cabo para o cortar; Esc fecha a janela.
 
-GUARDAR E CONTINUAR
+Gravação de vídeo: F10 esconde ou mostra a interface durante o jogo.
 
-O jogo guarda automaticamente em três checkpoints durante a missão.
-Depois de chegares ao primeiro, podes usar «Continuar» no menu inicial.
-Ao sair, podes perder o que fizeste depois do último checkpoint.
-As gravações ficam no teu utilizador do Windows; não estão incluídas
-neste ZIP. Uma nova pessoa começa sem as partidas de quem enviou o jogo.
 
-SE ALGUMA COISA NÃO FUNCIONAR
+NÍVEIS
+------
+                        Fácil      Normal     Difícil
+Vigilantes              1          2          2
+Visão do vigilante 1    12 m       15 m       18 m
+Visão do vigilante 2    -          12 m       18 m
+Reação a uma falha      3 s        2 s        1 s
+Aviso das câmaras       1,2 s      0,7 s      0,4 s
+Perseguição (V1)        3,8 m/s    4,3 m/s    4,8 m/s
+Perseguição (V2)        -          3,8 m/s    4,8 m/s
+Minijogos               não        sim        sim
+Mapa do diário          completo   a revelar  a revelar
+Ligações a descobrir    7          9          11
 
-- O teclado não responde: clica dentro da janela do jogo.
-- A carrinha não anda: prime Espaço para soltar o travão de mão.
-- Não consegues sair: para completamente e deixa espaço ao lado da carrinha.
-- Falta um ficheiro ou DLL: extrai novamente o ZIP inteiro. Não descarregues
-  DLLs avulsas de sites da Internet.
-- O jogo não abre: confirma que estás num PC Windows 64 bits. Envia à Rita
-  ou à Maria uma captura da mensagem apresentada e o modelo do computador.
+No Normal o mundo para durante 10 s em cada caixa dos minijogos; no Difícil
+não para (só enquanto está aberto o cartão que aparece da primeira vez).
+No Difícil os vigilantes falam por rádio e reparam as câmaras cortadas.
+
 
 CRÉDITOS
-
-Texturas: ambientCG (ambientcg.com), CC0
-Efeitos sonoros: Pixabay (pixabay.com), licença Pixabay
-Kenney (kenney.nl), Car Kit, CC0
-Quaternius (quaternius.com), Universal Animation Library, CC0
-
-SOBRE ESTA VERSÃO
-
-É um protótipo jogável: o aspeto visual, os sons e as animações ainda estão
-em desenvolvimento. A duração-alvo é de 12 minutos de jogo efetivo e ainda
-precisa de ser confirmada com pessoas que não conhecem o jogo.
-
-Depois de jogar, diz à Rita ou à Maria:
-- Quanto tempo demoraste e se conseguiste concluir.
-- Onde ficaste sem saber o que fazer.
-- Se encontraste algum erro e o que fizeste imediatamente antes.
-
-Bom jogo!
+--------
+- Texturas: ambientCG (ambientcg.com), CC0.
+- Carrinha e adereços: Kenney (kenney.nl), Car Kit, CC0.
+- Vigilantes e animações: Quaternius (quaternius.com), Universal Animation
+  Library, CC0.
+- Efeitos sonoros: Pixabay (pixabay.com), licença Pixabay.
+- Música dos vídeos: original, criada para o projeto.
+- Restante conteúdo, controladores e interface feitos no projeto.
+Lista completa em Docs/Creditos.md, no repositório do projeto.
